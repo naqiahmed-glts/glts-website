@@ -1,36 +1,46 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GLTS website
 
-## Getting Started
+Website for Green Leaf Technical Services: Next.js (App Router), TypeScript and Tailwind CSS.
+Pages are prerendered. Only the quote page and the enquiry endpoint run on request. There is no database.
 
-First, run the development server:
+## Run it
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Needs Node.js 22, version 22.18 or newer. Vercel uses the same major version, set in `package.json`.
+
+```
+npm install
+cp .env.example .env.local   # fill in the mail settings
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Command | What it does |
+|---|---|
+| `npm run build` | Checks the catalog data, then builds for production |
+| `npm start` | Serves the production build |
+| `npm run lint` / `npm run typecheck` | Static checks |
+| `npm test` | Unit tests: catalog search, catalog rules, enquiry validation |
+| `npm run test:site` | End-to-end checks of the last build: pages, metadata, links, redirects, form delivery to a local test mail server, layout at four widths, accessibility. The browser part needs Chrome. |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Where to edit
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Content | File |
+|---|---|
+| Phone, WhatsApp, emails, address | `src/content/business.ts` |
+| Services | `src/content/services.ts` |
+| Clients, logos, sectors | `src/content/clients.ts` |
+| Articles | `src/content/articles.ts` |
+| Part categories | `src/content/categories.ts` |
+| Parts | `src/content/data/products.json`, see [docs/catalog-guide.md](docs/catalog-guide.md) |
+| Colours and type | `src/app/globals.css` |
 
-## Learn More
+When page text changes, update `CONTENT_UPDATED` in `business.ts`. The sitemap uses it.
 
-To learn more about Next.js, take a look at the following resources:
+## More
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- [Launch checklist and items to confirm](docs/launch-checklist.md)
+- [Deployment and rollback](docs/deployment.md)
+- [Redirect map](docs/redirect-map.md)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Analytics
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+No analytics provider is installed. `src/lib/analytics.ts` has hooks for `service_rfq_submit`, `product_rfq_submit`, `phone_click`, `email_click`, `whatsapp_click`, `catalog_search` and `product_view`. They do nothing until `window.gtag` exists. If you add a provider, load it only after consent and update the privacy page.

@@ -1,0 +1,18 @@
+[
+  {
+    "id": "glts-0001",
+    "slug": "york-025-52739-000-liquid-temperature-sensor",
+    "name": "York 025-52739-000 Liquid Temperature Sensor",
+    "brand": "York",
+    "partNumber": "025-52739-000",
+    "category": "temperature-sensors",
+    "shortDescription": "Liquid temperature sensor, York part number 025-52739-000.",
+    "longDescription": "York part 025-52739-000 is a liquid temperature sensor. Send the equipment model and serial number with your enquiry so that suitability can be checked before you order.",
+    "status": "draft",
+    "source": "Development brief, page 7. Third-party listings report this item as obsolete and suggest 025-53145-000. Not yet checked against OEM documentation.",
+    "verifiedOn": null,
+    "images": [],
+    "aliases": ["02552739000"],
+    "availability": "enquiry"
+  }
+]

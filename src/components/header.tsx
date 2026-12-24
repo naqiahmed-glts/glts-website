@@ -1,0 +1,161 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import logo from "../../public/images/brand/glts-logo.png";
+import { Icon } from "./icons";
+
+const nav = [
+  { href: "/", label: "Home" },
+  { href: "/about", label: "About" },
+  { href: "/services", label: "Services" },
+  { href: "/products", label: "Parts Catalog" },
+  { href: "/clients", label: "Clients & Projects" },
+  { href: "/resources", label: "Resources" },
+  { href: "/contact", label: "Contact" },
+];
+
+type Props = { services: { href: string; label: string }[]; phone: { href: string; display: string }; whatsapp: { href: string; display: string } };
+
+export function Header({ services, phone, whatsapp }: Props) {
+  const pathname = usePathname();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [servicesOpen, setServicesOpen] = useState(false);
+  const header = useRef<HTMLElement>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const servicesButton = useRef<HTMLButtonElement>(null);
+
+  const close = () => {
+    setMenuOpen(false);
+    setServicesOpen(false);
+  };
+
+  useEffect(() => {
+    if (!menuOpen && !servicesOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      (menuOpen ? menuButton : servicesButton).current?.focus();
+      close();
+    };
+    const onPointer = (e: PointerEvent) => {
+      if (!header.current?.contains(e.target as Node)) close();
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [menuOpen, servicesOpen]);
+
+  const isActive = (href: string) =>
+    href === "/" ? pathname === "/" : pathname.startsWith(href) || (href === "/clients" && pathname.startsWith("/projects"));
+
+  return (
+    <header ref={header} className="sticky top-0 z-40 border-b border-navy-line bg-navy-deep">
+      <div className="wrap flex h-18 items-center gap-2 sm:gap-4">
+        <Link href="/" onClick={close} className="mr-auto flex items-center gap-2.5">
+          <Image src={logo} alt="" className="size-12 sm:size-14" sizes="56px" loading="eager" />
+          <span className="text-sm font-display leading-tight font-semibold whitespace-nowrap sm:text-[0.9375rem]">
+            Green Leaf
+            <span className="block text-pale">Technical Services</span>
+            <span className="sr-only">, home</span>
+          </span>
+        </Link>
+
+        <nav aria-label="Main" className="hidden xl:block">
+          <ul className="flex items-center">
+            {nav.map((item) => (
+              <li key={item.href} className="relative flex items-center">
+                <Link
+                  href={item.href}
+                  onClick={close}
+                  aria-current={pathname === item.href ? "page" : undefined}
+                  className={`flex h-18 items-center border-y-2 border-transparent px-3 text-[0.9375rem] font-medium hover:text-mint ${isActive(item.href) ? "border-b-mint text-mint" : ""} ${item.href === "/services" ? "pr-0.5" : ""}`}
+                >
+                  {item.label}
+                </Link>
+                {item.href === "/services" && (
+                  <>
+                    <button
+                      ref={servicesButton}
+                      type="button"
+                      aria-expanded={servicesOpen}
+                      aria-controls="services-menu"
+                      aria-label="Show all services"
+                      onClick={() => setServicesOpen(!servicesOpen)}
+                      className="grid size-8 place-items-center cut-sm hover:text-mint"
+                    >
+                      <Icon name="chevron" className={`size-4 transition-transform ${servicesOpen ? "rotate-180" : ""}`} />
+                    </button>
+                    <ul id="services-menu" hidden={!servicesOpen} className="absolute top-18 left-0 w-80 cut border border-navy-line bg-navy-deep p-2 shadow-xl">
+                      {services.map((s) => (
+                        <li key={s.href}>
+                          <Link href={s.href} onClick={close} aria-current={pathname === s.href ? "page" : undefined} className="block cut-sm px-3 py-2.5 text-[0.9375rem] hover:bg-navy-soft">
+                            {s.label}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <a href={phone.href} className="grid size-11 place-items-center cut-sm border border-navy-line hover:bg-navy-soft xl:hidden" aria-label={`Call ${phone.display}`}>
+          <Icon name="phone" />
+        </a>
+        <Link href="/request-quote" onClick={close} className="btn btn-primary hidden min-h-11 py-2 sm:inline-flex">
+          Request a Quote
+        </Link>
+        <button
+          ref={menuButton}
+          type="button"
+          aria-expanded={menuOpen}
+          aria-controls="mobile-menu"
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
+          onClick={() => setMenuOpen(!menuOpen)}
+          className="grid size-11 place-items-center cut-sm border border-navy-line hover:bg-navy-soft xl:hidden"
+        >
+          <Icon name={menuOpen ? "close" : "menu"} />
+        </button>
+      </div>
+
+      <nav id="mobile-menu" aria-label="Main" hidden={!menuOpen} className="max-h-[calc(100dvh-4.5rem)] overflow-y-auto border-t border-navy-line bg-navy-deep xl:hidden">
+        <ul className="wrap py-4">
+          {nav.map((item) => (
+            <li key={item.href} className="border-b border-navy-soft last:border-0">
+              <Link href={item.href} onClick={close} aria-current={pathname === item.href ? "page" : undefined} className={`flex min-h-12 items-center text-lg font-medium ${isActive(item.href) ? "text-mint" : ""}`}>
+                {item.label}
+              </Link>
+              {item.href === "/services" && (
+                <ul className="pb-3">
+                  {services.map((s) => (
+                    <li key={s.href}>
+                      <Link href={s.href} onClick={close} aria-current={pathname === s.href ? "page" : undefined} className="flex min-h-11 items-center pl-4 text-pale">
+                        {s.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+          <li className="grid gap-3 pt-5">
+            <Link href="/request-quote" onClick={close} className="btn btn-primary w-full">
+              Request a Quote
+            </Link>
+            <a href={whatsapp.href} target="_blank" rel="noopener noreferrer" className="btn btn-outline w-full">
+              <Icon name="whatsapp" /> WhatsApp {whatsapp.display}
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </header>
+  );
+}
