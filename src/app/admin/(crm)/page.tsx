@@ -2,17 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Figures, PageTitle, Panel, Table } from "@/components/admin/ui";
 import { addMonths, money, showDate, showMonth, today } from "@/lib/crm/calc";
-import { listAccounts, listInvoices, listPayroll, listTransactions } from "@/lib/crm/data";
+import { isLow, listAccounts, listInvoices, listPayroll, listProducts, listTransactions } from "@/lib/crm/data";
 
 export const metadata: Metadata = { title: "Overview | GLTS admin" };
 
 export default async function OverviewPage() {
   const day = today();
   const month = day.slice(0, 7);
-  const [accounts, invoices, entries, payroll] = await Promise.all([listAccounts(), listInvoices(), listTransactions({ from: `${month}-01`, before: `${addMonths(month, 1)}-01` }), listPayroll({})]);
+  const [accounts, invoices, entries, payroll, products] = await Promise.all([listAccounts(), listInvoices(), listTransactions({ from: `${month}-01`, before: `${addMonths(month, 1)}-01` }), listPayroll({}), listProducts()]);
   const sum = (list: number[]) => money(list.reduce((a, b) => a + b, 0));
   const open = invoices.filter((i) => i.balance > 0);
   const overdue = open.filter((i) => i.due_on && i.due_on < day).sort((a, b) => a.due_on!.localeCompare(b.due_on!));
+  const low = (products ?? []).filter(isLow);
   return (
     <>
       <PageTitle title="Overview" text={showDate(day)}>
@@ -39,6 +40,13 @@ export default async function OverviewPage() {
             </Table>
           ) : <p className="text-pale">Nothing is overdue.</p>}
         </Panel>
+        {low.length > 0 && (
+          <Panel title="Low stock">
+            <Table label="Low stock" head={["Item", ">In stock", ">Reorder at"]}>
+              {low.slice(0, 10).map((p) => <tr key={p.id}><td><Link className="link" href={`/admin/stock/${p.id}`}>{p.name}</Link></td><td className="num">{money(p.on_hand)} {p.unit}</td><td className="num">{money(p.reorder_at)}</td></tr>)}
+            </Table>
+          </Panel>
+        )}
       </div>
     </>
   );

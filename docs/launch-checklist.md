@@ -27,6 +27,8 @@
 - [ ] Real enquiry emails received in both mailboxes
 - [ ] Admin login works on the live site, with a strong password that is used nowhere else
 - [ ] `supabase/crm.sql` has been run, and the opening balances are entered
+- [ ] `supabase/stock.sql` has been run
+- [ ] Every item shown on the website has a checked name, part number and description
 - [ ] The CRM data in Supabase is backed up daily
 - [ ] GLTS's accountant has checked one GST, one SRB and one cash invoice
 - [ ] Enquiries appear in the Supabase `enquiries` table with `email_sent` true

@@ -4,11 +4,12 @@ Open `/admin` and sign in. Everyone uses the same login, so everyone with it can
 
 ## Before you start
 
-1. Run `supabase/crm.sql` once in Supabase: SQL Editor > New query > paste > Run.
+1. Run `supabase/crm.sql` once in Supabase: SQL Editor > New query > paste > Run. Then do the same with `supabase/stock.sql`.
 2. **Accounts:** enter the opening balance of each account. The four current accounts are already there.
 3. **Clients:** add each client with its NTN, sales tax number, payment days and the tax it deducts.
 4. **Staff and loans:** add staff and their monthly salaries. For loans that already exist, see below.
-5. **First numbers:** type the number of the first quotation and the first invoice of each type yourself. After that the next number is filled in.
+5. **Stock:** add each item with the quantity you have now and what it cost.
+6. **First numbers:** type the number of the first quotation and the first invoice of each type yourself. After that the next number is filled in.
 
 ## Every day
 
@@ -20,6 +21,9 @@ Open `/admin` and sign in. Everyone uses the same login, so everyone with it can
 | Start the payment days | Open the invoice > Mark as submitted |
 | Record a client's payment, full or part | Open the invoice > Record payment |
 | Close a few rupees that will not be paid | Open the invoice > Write off, after a payment |
+| Add bought items to stock, or record items used | Stock > the item > Change stock |
+| Correct stock after a count | Stock > the item > "Counted: set to this number" |
+| Sell from stock | On the invoice, choose the item under "From stock" |
 | Record an expense or other money in | Cash flow > Add an entry |
 | Move money between accounts | Cash flow > type "Transfer between accounts". One entry covers both accounts. |
 | Pay salaries | Salaries > Create salary sheet, then open a name. Pay in as many parts as you like. |
@@ -27,6 +31,15 @@ Open `/admin` and sign in. Everyone uses the same login, so everyone with it can
 | Take a loan out of a salary | Salaries > the person > Loan deduction |
 
 Payments, salaries and loans appear in the cash flow by themselves. Do not enter them there again.
+
+## Stock and the website
+
+- Each item has "Show on website". If it is on, the item appears on the public `/products` page as soon as you save it.
+- Visitors see the name, brand, part number, category, description, photo and "In stock" while there is some left. They never see the quantity, cost, selling price, shelf or notes.
+- A sold-out item stays listed without "In stock", so people can still ask for it.
+- Saving an invoice takes its stock items out. Editing or cancelling the invoice puts them back. Quotations do not change stock.
+- An invoice cannot take more than there is.
+- Buying stock does not move money. Record the payment in Cash flow.
 
 ## Good to know
 

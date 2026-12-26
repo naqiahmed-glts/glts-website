@@ -4,7 +4,7 @@ import { CatalogSearch, CatalogView } from "@/components/catalog-search";
 import { CategoryCells } from "@/components/category-cells";
 import { EnquiryBand, PageHeader } from "@/components/ui";
 import { categories } from "@/content/categories";
-import { toItem, visibleProducts } from "@/lib/catalog";
+import { listVisible, toItem } from "@/lib/catalog";
 import { pageMeta } from "@/lib/seo";
 
 export const metadata = pageMeta({
@@ -14,11 +14,13 @@ export const metadata = pageMeta({
   path: "/products",
 });
 
-export default function ProductsPage() {
-  const props = { items: visibleProducts.map(toItem), categories: categories.map(({ slug, name }) => ({ slug, name })) };
+export const revalidate = 300;
+
+export default async function ProductsPage() {
+  const props = { items: (await listVisible()).map(toItem), categories: categories.map(({ slug, name }) => ({ slug, name })) };
   return (
     <>
-      <PageHeader crumbs={[{ name: "Parts Catalog", path: "/products" }]} title="HVAC and chiller spare parts" lead="Find a part by number, brand or category, then request a quotation. Price and availability are confirmed when we reply." />
+      <PageHeader crumbs={[{ name: "Parts Catalog", path: "/products" }]} title="HVAC and chiller spare parts" lead="Find a part by number, brand or category, then request a quotation. We confirm price and availability when we reply." />
       <section className="bg-navy py-10 md:py-14">
         <div className="wrap">
           <Suspense fallback={<CatalogView {...props} />}><CatalogSearch {...props} /></Suspense>

@@ -2,6 +2,7 @@ import { CategoryPage, categoryPath } from "@/components/category-page";
 import { categories, getCategory } from "@/content/categories";
 import { pageMeta } from "@/lib/seo";
 
+export const revalidate = 300;
 export const dynamicParams = false;
 export const generateStaticParams = () => categories.map(({ slug }) => ({ slug }));
 

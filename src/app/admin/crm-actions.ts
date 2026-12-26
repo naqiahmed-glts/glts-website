@@ -1,8 +1,12 @@
 "use server";
 
-import { addDays, isMonth, quotationStatuses, sequenceOf, showMonth, taxTypes, totals, type Item, type TaxType } from "@/lib/crm/calc";
-import { crm, getClient, getDocument, getEmployee, getInvoice, listEmployees } from "@/lib/crm/data";
-import { check, go, Invalid, reader, save, type FormState } from "@/lib/crm/form";
+import { randomUUID } from "node:crypto";
+import { updateTag } from "next/cache";
+import { getCategory } from "@/content/categories";
+import { addDays, isMonth, quotationStatuses, sequenceOf, showMonth, taxTypes, today, totals, type Item, type TaxType } from "@/lib/crm/calc";
+import { crm, getClient, getDocument, getEmployee, getInvoice, getProduct, listEmployees } from "@/lib/crm/data";
+import { check, go, Invalid, isId, reader, save, type FormState } from "@/lib/crm/form";
+import { CATALOG_TAG } from "@/lib/supabase";
 
 // Every action goes through crm(), which checks the login before anything is read or written.
 
@@ -46,7 +50,7 @@ function readItems(text: string): Item[] {
   try { raw = JSON.parse(text); } catch { /* reported below */ }
   if (!Array.isArray(raw)) throw new Invalid("The items could not be read. Reload the page and try again.");
   const items = raw
-    .map((r) => ({ quantity: Number(String(r?.quantity ?? "").replace(/,/g, "")), price: Number(String(r?.price ?? "").replace(/,/g, "")), description: String(r?.description ?? "").trim(), unit: String(r?.unit ?? "").trim() }))
+    .map((r) => ({ quantity: Number(String(r?.quantity ?? "").replace(/,/g, "")), price: Number(String(r?.price ?? "").replace(/,/g, "")), description: String(r?.description ?? "").trim(), unit: String(r?.unit ?? "").trim(), ...(isId(r?.product_id) && { product_id: r.product_id }) }))
     .filter((r) => r.description || r.price);
   if (!items.length) throw new Invalid("Add at least one item.");
   if (items.length > 200) throw new Invalid("Use at most 200 items.");
@@ -101,6 +105,7 @@ export async function saveDocument(_: FormState, form: FormData): Promise<FormSt
     const folder = kind === "invoice" ? "invoices" : "quotations";
     if (id) {
       check((await db.from("documents").update(row).eq("id", id)).error, taken);
+      updateTag(CATALOG_TAG); // Stock may have changed.
       // Payments follow the invoice to its new client.
       if (before!.client_id !== client.id) check((await db.from("transactions").update({ client_id: client.id }).eq("document_id", id).is("voided_at", null)).error);
       go(`/admin/${folder}/${id}`);
@@ -108,6 +113,7 @@ export async function saveDocument(_: FormState, form: FormData): Promise<FormSt
     const quotation = kind === "invoice" ? f.optionalId("quotation_id") : null;
     const { data, error } = await db.from("documents").insert({ ...row, quotation_id: quotation, status: kind === "invoice" ? "open" : "draft" }).select("id").single();
     check(error, taken);
+    updateTag(CATALOG_TAG);
     if (quotation) await db.from("documents").update({ status: "accepted" }).eq("id", quotation).eq("kind", "quotation");
     go(`/admin/${folder}/${data!.id}`);
   });
@@ -139,6 +145,7 @@ export async function submitInvoice(_: FormState, form: FormData): Promise<FormS
 export async function cancelInvoice(_: FormState, form: FormData): Promise<FormState> {
   return save(async () => {
     check((await (await crm()).from("documents").update({ status: "cancelled" }).eq("id", reader(form).id("id", "an invoice")).eq("kind", "invoice")).error);
+    updateTag(CATALOG_TAG);
     return "Invoice cancelled.";
   });
 }
@@ -321,5 +328,108 @@ export async function paySalary(_: FormState, form: FormData): Promise<FormState
       description: `Salary ${pay!.employee_name}, ${showMonth(pay!.month)}`,
     })).error);
     return "Salary payment recorded.";
+  });
+}
+
+const slugify = (s: string) => s.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 80).replace(/^-+|-+$/g, "");
+
+export async function saveProduct(_: FormState, form: FormData): Promise<FormState> {
+  return save(async () => {
+    const db = await crm();
+    const f = reader(form);
+    const category = f.raw("category");
+    if (category && !getCategory(category)) throw new Invalid("Choose a category.");
+    const row = {
+      name: f.required("name", "the name", 150),
+      brand: f.optional("brand", "the brand", 60),
+      part_number: f.optional("part_number", "the part number", 80),
+      category: category || null,
+      description: f.optional("description", "the description", 3000),
+      unit: f.raw("unit") ? f.required("unit", "the unit", 20) : "Nos",
+      price: f.raw("price") ? f.amount("price", "the selling price") : null,
+      reorder_at: f.amount("reorder_at", "the reorder level", { empty: 0 }),
+      shelf: f.optional("shelf", "the shelf", 100),
+      notes: f.optional("notes", "the notes", 2000),
+      on_website: f.raw("on_website") === "yes",
+      active: f.raw("active") !== "no",
+    };
+    const taken = "That brand and part number is already in stock.";
+    const id = f.optionalId("id");
+    if (id) {
+      check((await db.from("products").update(row).eq("id", id)).error, taken);
+      updateTag(CATALOG_TAG);
+      return "Item saved.";
+    }
+    const quantity = f.amount("quantity", "the quantity", { empty: 0 });
+    const cost = f.raw("unit_cost") ? f.amount("unit_cost", "the cost") : null;
+    const base = slugify([row.brand, row.part_number, row.name].filter(Boolean).join(" ")) || "part";
+    // The address must be free; the number at the end only appears when it is not.
+    const { data: same, error: failed } = await db.from("products").select("slug").like("slug", `${base}%`).limit(1000);
+    check(failed);
+    const used = new Set(["category", ...(same ?? []).map((p) => p.slug)]);
+    let slug = base;
+    for (let n = 2; used.has(slug); n++) slug = `${base}-${n}`;
+    const { data, error } = await db.from("products").insert({ ...row, slug }).select("id").single();
+    check(error, taken);
+    if (quantity > 0) check((await db.from("stock_moves").insert({ product_id: data!.id, kind: "opening", quantity, unit_cost: cost, happened_on: today() })).error);
+    updateTag(CATALOG_TAG);
+    go(`/admin/stock/${data!.id}`);
+  });
+}
+
+export async function moveStock(_: FormState, form: FormData): Promise<FormState> {
+  return save(async () => {
+    const db = await crm();
+    const f = reader(form);
+    const product = await getProduct(f.id("product_id", "an item"));
+    if (!product) throw new Invalid("That item was not found.");
+    const kind = f.raw("kind");
+    if (kind !== "purchase" && kind !== "returned" && kind !== "used" && kind !== "correction") throw new Invalid("Choose what happened.");
+    const typed = f.amount("quantity", "the quantity", { min: kind === "correction" ? 0 : 0.01 });
+    // A correction states what was counted; the difference is what gets recorded.
+    const quantity = kind === "used" ? -typed : kind === "correction" ? Number((typed - product.on_hand).toFixed(3)) : typed;
+    if (!quantity) throw new Invalid("The count already matches the stock.");
+    check((await db.from("stock_moves").insert({
+      product_id: product.id, kind, quantity, happened_on: f.date("happened_on", "the date"), note: f.optional("note", "the note"),
+      unit_cost: kind === "purchase" && f.raw("unit_cost") ? f.amount("unit_cost", "the cost") : null,
+    })).error);
+    updateTag(CATALOG_TAG);
+    return "Stock updated.";
+  });
+}
+
+export async function voidStockMove(_: FormState, form: FormData): Promise<FormState> {
+  return save(async () => {
+    check((await (await crm()).from("stock_moves").update({ voided_at: new Date().toISOString() }).eq("id", reader(form).id("id", "an entry")).is("document_id", null).is("voided_at", null)).error);
+    updateTag(CATALOG_TAG);
+    return "Entry removed.";
+  });
+}
+
+/** The browser shrinks the photo to a JPEG first; an empty file removes the current one. */
+export async function savePhoto(_: FormState, form: FormData): Promise<FormState> {
+  return save(async () => {
+    const db = await crm();
+    const f = reader(form);
+    const product = await getProduct(f.id("id", "an item"));
+    if (!product) throw new Invalid("That item was not found.");
+    const file = form.get("photo");
+    let row: { photo: string | null; photo_width: number | null; photo_height: number | null } = { photo: null, photo_width: null, photo_height: null };
+    if (file instanceof File && file.size) {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const [width, height] = [Number(f.raw("width")), Number(f.raw("height"))];
+      const sane = [width, height].every((n) => Number.isInteger(n) && n > 0 && n <= 4000);
+      if (bytes.length > 3_000_000 || bytes[0] !== 0xff || bytes[1] !== 0xd8 || !sane) throw new Invalid("This photo could not be used. Try another one.");
+      row = { photo: `${randomUUID()}.jpg`, photo_width: width, photo_height: height };
+      const { error } = await db.storage.from("product-photos").upload(row.photo!, bytes, { contentType: "image/jpeg" });
+      if (error) {
+        console.error("Photo upload failed");
+        throw new Invalid("The photo could not be uploaded. Try again.");
+      }
+    }
+    check((await db.from("products").update(row).eq("id", product.id)).error);
+    if (product.photo) await db.storage.from("product-photos").remove([product.photo]);
+    updateTag(CATALOG_TAG);
+    return row.photo ? "Photo saved." : "Photo removed.";
   });
 }

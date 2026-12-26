@@ -78,12 +78,14 @@ export async function POST(request: Request) {
   const { enquiry } = parsed;
   let product;
   if (enquiry.type === "parts" && enquiry.productId) {
-    product = getProductById(enquiry.productId);
-    if (!product) {
+    let readable = true;
+    product = await getProductById(enquiry.productId).catch(() => { readable = false; return undefined; });
+    // If the catalog cannot be read, the enquiry still goes through with what the visitor typed.
+    if (!product && readable) {
       return reply(422, { ok: false, message: "Check the highlighted fields and try again.", errors: { partNumber: "This catalog item is no longer listed. Enter the part number instead." } });
     }
     // The catalog record, not the browser, decides the part number.
-    enquiry.fields.partNumber = product.partNumber;
+    if (product) enquiry.fields.partNumber = product.partNumber || product.name;
   }
 
   if (!overall("all")) return reply(429, { ok: false, message: `The form is busy right now. ${contactInstead}` });

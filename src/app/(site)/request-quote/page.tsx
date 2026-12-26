@@ -30,7 +30,7 @@ export default async function RequestQuotePage({ searchParams }: PageProps<"/req
   const query = await searchParams;
   const one = (key: string) => clean([query[key]].flat()[0]);
   const type = isEnquiryType(one("type")) ? (one("type") as (typeof tabs)[number]["type"]) : "service";
-  const product = type === "parts" ? getProductById(one("product")) : undefined;
+  const product = type === "parts" ? await getProductById(one("product")).catch(() => undefined) : undefined;
   const result = results[one("result") as keyof typeof results];
   return (
     <>
@@ -53,7 +53,7 @@ export default async function RequestQuotePage({ searchParams }: PageProps<"/req
               services={services.map(({ slug, name }) => ({ slug, name }))}
               service={getService(one("service"))?.slug}
               part={one("part").slice(0, 80)}
-              product={product && { id: product.id, name: product.name, partNumber: product.partNumber }}
+              product={product && { id: product.id, name: product.name, partNumber: product.partNumber || product.name }}
               phone={business.phoneDisplay}
             />
           </div>

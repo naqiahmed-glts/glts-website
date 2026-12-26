@@ -4,11 +4,11 @@
 //   POSTGREST=/path/to/postgrest npm run test:crm
 // The database lives in a temporary folder and is deleted afterwards. Your Supabase project is never contacted.
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer, request } from "node:http";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import puppeteer from "puppeteer-core";
 
 const [PG, REST, PROXY, PORT] = [54391, 54392, 54393, 4391];
@@ -23,7 +23,7 @@ const check = (ok, message) => { checks++; if (!ok) problems.push(message); };
 // ---------- database, API, site ----------
 const dir = mkdtempSync(join(tmpdir(), "glts-crm-"));
 const running = [];
-const run = (cmd, args, env = {}) => { const p = spawn(cmd, args, { env: { ...process.env, ...env }, stdio: ["ignore", "ignore", "pipe"] }); let log = ""; p.stderr.on("data", (d) => { log += d; }); p.log = () => log; running.push(p); return p; };
+const run = (cmd, args, env = {}) => { const p = spawn(cmd, args, { env: { ...process.env, ...env }, stdio: ["ignore", "ignore", "pipe"], ...(cmd === process.execPath && { cwd: `${dir}/site` }) }); let log = ""; p.stderr.on("data", (d) => { log += d; }); p.log = () => log; running.push(p); return p; };
 process.on("exit", () => { for (const p of running.reverse()) p.kill("SIGINT"); rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); });
 const until = async (what, test) => { for (let i = 0; i < 80; i++) { try { if (await test()) return; } catch { /* not yet */ } await new Promise((r) => setTimeout(r, 150)); } throw new Error(`${what} did not start`); };
 const sql = (...args) => execFileSync("psql", ["-h", "127.0.0.1", "-p", String(PG), "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-qAt", ...args], { encoding: "utf8" }).trim();
@@ -35,14 +35,32 @@ await until("Postgres", () => sql("-c", "select 1") === "1");
 sql("-c", "create role anon; create role authenticated; create role service_role bypassrls; grant usage on schema public to anon, authenticated, service_role; alter default privileges in schema public grant all on tables to anon, authenticated, service_role; alter default privileges in schema public grant all on functions to anon, authenticated, service_role;");
 sql("-f", "supabase/enquiries.sql");
 sql("-1", "-f", "supabase/crm.sql");
+sql("-c", "create schema storage; create table storage.buckets (id text primary key, name text not null, public boolean, file_size_limit bigint, allowed_mime_types text[])");
 run(process.env.POSTGREST || "postgrest", [], { PGRST_DB_URI: `postgres://postgres@127.0.0.1:${PG}/postgres`, PGRST_DB_ANON_ROLE: "service_role", PGRST_DB_SCHEMAS: "public", PGRST_DB_MAX_ROWS: "1000", PGRST_SERVER_HOST: "127.0.0.1", PGRST_SERVER_PORT: String(REST) });
 await until("PostgREST", async () => (await fetch(`http://127.0.0.1:${REST}/clients`)).ok);
-const proxy = createServer((req, res) => {
+const photos = new Map();
+const proxy = createServer(async (req, res) => {
   if (req.headers.apikey !== "test-secret") return res.writeHead(401).end();
+  if (req.url.startsWith("/storage/v1/object")) {
+    const parts = [];
+    for await (const chunk of req) parts.push(chunk);
+    const body = Buffer.concat(parts);
+    const name = req.url.split("/").at(-1);
+    const json = (o) => { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify(o)); };
+    if (req.method === "POST") { photos.set(name, body); return json({ Id: "1", Key: name }); }
+    if (req.method === "DELETE") { for (const p of JSON.parse(body).prefixes) photos.delete(p); return json([]); }
+    if (!photos.has(name)) return res.writeHead(404).end("{}");
+    res.writeHead(200, { "content-type": "image/jpeg" });
+    return res.end(photos.get(name));
+  }
   const headers = { ...req.headers };
   delete headers.authorization;
   req.pipe(request({ host: "127.0.0.1", port: REST, path: req.url.replace("/rest/v1", ""), method: req.method, headers }, (r) => { res.writeHead(r.statusCode, r.headers); r.pipe(res); }));
 }).listen(PROXY, "127.0.0.1");
+// A copy of the build, because the site stores refreshed pages in it. Without .env.local, so your real project is out of reach.
+mkdirSync(`${dir}/site`);
+cpSync(".next", `${dir}/site/.next`, { recursive: true, filter: (p) => !/^\.next\/(cache|dev)$/.test(p) });
+for (const f of ["node_modules", "public", "package.json", "next.config.ts"]) symlinkSync(resolve(f), `${dir}/site/${f}`);
 const site = run(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(PORT)], { SUPABASE_URL: `http://127.0.0.1:${PROXY}`, SUPABASE_SECRET_KEY: "test-secret", ADMIN_USERNAME: "tester", ADMIN_PASSWORD: "correct horse battery", SMTP_HOST: "" });
 await until("The site", async () => (await fetch(`${BASE}/robots.txt`)).ok);
 
@@ -211,15 +229,103 @@ await has("Rs 1,200 in", "long lists");
 await open("/admin/accounts");
 await has("Rs -200", "negative balance");
 
+// ---------- stock ----------
+await open("/admin/stock");
+await has("Stock is not installed yet", "stock before its tables exist");
+await open("/admin/invoices/new");
+check(!(await text()).includes("From stock"), "invoice form offers stock before it exists");
+sql("-1", "-f", "supabase/stock.sql");
+sql("-c", "notify pgrst, 'reload schema'");
+await until("The stock tables", async () => (await fetch(`http://127.0.0.1:${REST}/product_stock`)).ok);
+for (const role of ["anon", "authenticated"]) for (const t of ["products", "stock_moves", "product_stock"]) check(sql("-c", `select has_table_privilege('${role}', 'public.${t}', 'select,insert,update,delete')`) === "f", `${role} can use ${t}`);
+const publicText = async (path) => { const r = await fetch(BASE + path); return { status: r.status, html: await r.text() }; };
+await open("/admin/stock/new");
+await submit("Add item", { name: "Test Sensor", brand: "Acme", part_number: "AB-100", category: "temperature-sensors", description: "Public words.", quantity: "5", unit_cost: "1,000", price: "1777", reorder_at: "2", shelf: "Secret shelf", notes: "Secret note" }, { moves: true });
+const sensor = page.url().split("/").at(-1);
+await has("5 Nos", "opening stock");
+await open("/admin/stock/new");
+await says("already in stock", "Add item", { name: "Other", brand: "acme", part_number: "AB 100" });
+await open("/admin/stock/new");
+await submit("Add item", { name: "Hidden Filter", on_website: "no", quantity: "1" }, { moves: true });
+const hidden = page.url().split("/").at(-1);
+let listing = await publicText("/products");
+check(listing.html.includes("Test Sensor") && listing.html.includes("In stock"), "a new stock item is not on /products");
+check(!listing.html.includes("Hidden Filter"), "a hidden stock item is on /products");
+const productPath = "/products/acme-ab-100-test-sensor";
+let detail = await publicText(productPath);
+check(detail.status === 200 && detail.html.includes("In stock; please confirm") && detail.html.includes("Public words."), `product page: ${detail.status}`);
+for (const [where, html] of [["/products", listing.html], [productPath, detail.html]]) for (const secret of ["1777", "1,777", "Secret", "average_cost", "on_hand"]) check(!html.includes(secret), `${where} shows "${secret}"`);
+check((await publicText("/products/hidden-filter")).status === 404, "a hidden stock item has a public page");
+check((await publicText("/products/category/temperature-sensors")).html.includes("Test Sensor"), "stock is missing from its category page");
+check((await publicText("/products/category/temperature-sensors/page/9")).status === 404, "empty category pages exist");
+check((await publicText("/sitemap.xml")).html.includes(productPath), "stock is missing from the sitemap");
+
+// Invoice: more than there is, then all of it, then fewer, then cancelled
+const onHand = () => Number(sql("-c", `select on_hand from public.product_stock where id = '${sensor}'`));
+const pick = async (quantity) => { await page.select("fieldset li select", sensor); await page.$$eval("fieldset li input", (e, q) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(e[0], q); e[0].dispatchEvent(new Event("input", { bubbles: true })); }, quantity); };
+await open("/admin/invoices/new");
+await pick("6");
+check((await page.$$eval("fieldset li input", (e) => e.at(-1).value)) === "1777", "the selling price was not filled in");
+await says("Only 5 Nos of Test Sensor in stock", "Create invoice", { client_id: "Test Foods (Pvt) Ltd", number: "300-1226" });
+check(onHand() === 5 && sql("-c", "select count(*) from public.documents where number = '300-1226'") === "0", "a refused invoice was partly saved");
+await pick("5");
+await submit("Create invoice", { number: "300-1226" }, { moves: true });
+const sale = page.url().split("/").at(-1);
+check(onHand() === 0, `stock after the invoice is ${onHand()}`);
+detail = await publicText(productPath);
+check(detail.status === 200 && !detail.html.includes("In stock; please"), "a sold-out item still says it is in stock");
+await open(`/admin/invoices/${sale}/edit`);
+await pick("4");
+await submit("Save invoice", {}, { moves: true });
+check(onHand() === 1, `stock after editing the invoice is ${onHand()}`);
+await says("saved", "Mark as submitted", { submitted_on: "2026-12-10" });
+check(sql("-c", `select count(*) from public.stock_moves where document_id = '${sale}'`) === "2", "changing a date moved stock");
+await submit("Cancel invoice");
+await page.waitForFunction(() => document.querySelector("main").innerText.includes("CANCELLED"));
+check(onHand() === 5, `stock after cancelling is ${onHand()}`);
+
+// By hand
+await open(`/admin/stock/${sensor}`);
+await says("Stock updated.", "Update stock", { kind: "purchase", quantity: "5", unit_cost: "2000" });
+await has("Rs 1,500", "average cost");
+await says("Only 10 Nos", "Update stock", { kind: "used", quantity: "11" });
+await says("Stock updated.", "Update stock", { kind: "correction", quantity: "2" });
+await has("Low: time to reorder", "low stock");
+await open("/admin");
+await has("Low stock", "overview");
+
+// Photo
+await open(`/admin/stock/${sensor}`);
+const png = join(dir, "photo.png");
+writeFileSync(png, await page.screenshot());
+await (await page.$('input[type="file"]')).uploadFile(png);
+await page.waitForFunction(() => document.querySelector('main img[alt^="Photo of"]')?.complete);
+const photo = sql("-c", `select photo, photo_width, photo_height from public.products where id = '${sensor}'`).split("|");
+check(photos.size === 1 && photo[1] === "1440" && photo[2] === "900", `photo saved as ${photo}`);
+const picture = await fetch(`${BASE}/product-photos/${photo[0]}`);
+check(picture.status === 200 && picture.headers.get("content-type") === "image/jpeg", `photo address: ${picture.status}`);
+check((await fetch(`${BASE}/_next/image?url=${encodeURIComponent(`/product-photos/${photo[0]}`)}&w=640&q=75`)).status === 200, "photo cannot be resized");
+check((await fetch(`${BASE}/product-photos/..%2Fsecret`)).status === 404, "photo address accepts other names");
+check((await publicText(productPath)).html.includes(photo[0]), "photo is missing from the public page");
+
+// Enquiry about a stock item, then taking it off the website
+await open(`/request-quote?type=parts&product=${sensor}`);
+check((await page.$eval("#partNumber", (e) => e.value)) === "AB-100", "stock item was not filled in on the quote form");
+await open(`/admin/stock/${sensor}`);
+await says("Item saved.", "Save item", { on_website: "no" });
+check((await publicText(productPath)).status === 404 && !(await publicText("/products")).html.includes("Test Sensor"), "an item taken off the website is still there");
+await says("Item saved.", "Save item", { on_website: "yes" });
+await open(`/admin/stock/${hidden}`);
+
 // ---------- every page: layout and accessibility ----------
 const axe = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 const entry = sql("-c", "select id from public.transactions where kind = 'general' and description = 'Petrol'");
 const person = sql("-c", "select id from public.employees");
-const paths = ["", "/clients", "/clients/new", `/clients/${client}`, "/quotations", "/quotations/new", `/quotations/${quotation}`, `/quotations/${quotation}/edit`, "/invoices?show=all", "/invoices/new", `/invoices/${invoice}`, `/invoices/${invoice}/edit`, `/print/${invoice}`, `/print/${invoice}?letterhead=1`, "/cash-flow?month=2026-12", `/cash-flow/${entry}`, "/expenses?month=2026-12", "/salaries?month=2026-12", "/staff", `/staff/${person}`, "/accounts", "/requests"];
+const paths = ["", "/clients", "/clients/new", `/clients/${client}`, "/quotations", "/quotations/new", `/quotations/${quotation}`, `/quotations/${quotation}/edit`, "/invoices?show=all", "/invoices/new", `/invoices/${invoice}`, `/invoices/${invoice}/edit`, `/print/${invoice}`, `/print/${invoice}?letterhead=1`, "/cash-flow?month=2026-12", `/cash-flow/${entry}`, "/expenses?month=2026-12", "/salaries?month=2026-12", "/staff", `/staff/${person}`, "/accounts", "/requests", "/stock", "/stock/new", `/stock/${sensor}`, "PUBLIC/products", `PUBLIC${productPath}`];
 for (const width of [320, 1440]) {
   await page.setViewport({ width, height: 900 });
   for (const path of paths) {
-    await page.goto(`${BASE}/admin${path}`, { waitUntil: "load" });
+    await page.goto(path.startsWith("PUBLIC") ? BASE + path.slice(6) : `${BASE}/admin${path}`, { waitUntil: "load" });
     if (path.startsWith("/salaries")) await page.$$eval("details", (d) => d.forEach((x) => { x.open = true; }));
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check(wide <= 0, `/admin${path} @${width}: ${wide}px horizontal overflow`);

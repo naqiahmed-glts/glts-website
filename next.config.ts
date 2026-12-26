@@ -14,6 +14,8 @@ const legacy: [string, string][] = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Room for product photos, which the browser shrinks before sending.
+  experimental: { serverActions: { bodySizeLimit: "4mb" } },
   images: { formats: ["image/avif", "image/webp"] },
   redirects: () => [
     // www first, straight to the final URL, so no visitor is redirected twice.

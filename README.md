@@ -1,7 +1,7 @@
 # GLTS website
 
 Website for Green Leaf Technical Services: Next.js (App Router), TypeScript and Tailwind CSS.
-Pages are prerendered. Only the quote page and the enquiry endpoint run on request. Quote requests are saved in Supabase and emailed. Staff read them at `/admin`, which is not linked from the site and also holds the CRM: clients, quotations, invoices, cash flow, expenses, salaries and accounts. See the [CRM guide](docs/crm-guide.md).
+Pages are prerendered; the catalog pages refresh when stock changes. Only the quote page and the enquiry endpoint run on request. Quote requests are saved in Supabase and emailed. Staff read them at `/admin`, which is not linked from the site and also holds the CRM: clients, quotations, invoices, stock, cash flow, expenses, salaries and accounts. See the [CRM guide](docs/crm-guide.md).
 
 ## Run it
 
@@ -41,6 +41,7 @@ When page text changes, update `CONTENT_UPDATED` in `business.ts`. The sitemap u
 | Part | Where |
 |---|---|
 | Tables, balances and payment limits | `supabase/crm.sql` |
+| Stock tables and rules | `supabase/stock.sql` |
 | Tax types, rounding, numbering, categories | `src/lib/crm/calc.ts` |
 | NTN, STRN and address on printed documents | `src/lib/crm/company.ts` |
 | Reads and saves | `src/lib/crm/data.ts`, `src/app/admin/crm-actions.ts` |

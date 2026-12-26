@@ -3,16 +3,17 @@
 import { useState } from "react";
 import { saveDocument } from "@/app/admin/crm-actions";
 import { addDays, money, nextNumber, taxTypes, totals, type DocumentKind, type TaxType } from "@/lib/crm/calc";
-import type { Client, Doc } from "@/lib/crm/data";
+import type { Client, Doc, Product } from "@/lib/crm/data";
 import { ActionForm } from "./form";
 import { Field } from "./ui";
 
-type Row = { key: number; quantity: string; description: string; unit: string; price: string };
+type Row = { key: number; quantity: string; description: string; unit: string; price: string; product_id?: string };
+export type StockChoice = Pick<Product, "id" | "name" | "brand" | "part_number" | "unit" | "price" | "on_hand" | "active">;
 const num = (s: string) => Number(s.replace(/,/g, "")) || 0;
 
 /** `doc` is the document being edited; `from` is a quotation that a new invoice is copied from. */
-export function DocumentEditor({ kind, clients, last, date, doc, from, clientId = "" }: {
-  kind: DocumentKind; clients: Client[]; last: Record<TaxType | "quotation", number>; date: string; doc?: Doc; from?: Doc; clientId?: string;
+export function DocumentEditor({ kind, clients, last, date, doc, from, clientId = "", products }: {
+  kind: DocumentKind; clients: Client[]; last: Record<TaxType | "quotation", number>; date: string; doc?: Doc; from?: Doc; clientId?: string; products: StockChoice[];
 }) {
   const start = doc ?? from;
   const suggest = (t: TaxType, day: string) => nextNumber(kind, t, last[kind === "quotation" ? "quotation" : t], day);
@@ -29,7 +30,7 @@ export function DocumentEditor({ kind, clients, last, date, doc, from, clientId 
   const [number, setNumber] = useState(doc?.number ?? suggest(firstTax, date));
   const [numberTyped, setNumberTyped] = useState(Boolean(doc));
   const [wht, setWht] = useState(doc ? [String(doc.income_wht_rate), String(doc.sales_wht_rate)] : whtFor(client, firstTax));
-  const [rows, setRows] = useState<Row[]>(() => (start?.items ?? [{ quantity: 1, description: "", unit: "Nos", price: "" }]).map((r, key) => ({ key, quantity: String(r.quantity), description: r.description, unit: r.unit, price: String(r.price) })));
+  const [rows, setRows] = useState<Row[]>(() => start?.items.map((r, key) => ({ key, quantity: String(r.quantity), description: r.description, unit: r.unit, price: String(r.price), product_id: r.product_id })) ?? [{ key: 0, quantity: "1", description: "", unit: "Nos", price: "" }]);
 
   const items = rows.map((r) => ({ quantity: num(r.quantity), description: r.description, unit: r.unit, price: num(r.price) }));
   const t = totals(items, { tax: tax === "none" ? 0 : num(taxRate), incomeWht: num(wht[0]), salesWht: num(wht[1]) });
@@ -41,7 +42,7 @@ export function DocumentEditor({ kind, clients, last, date, doc, from, clientId 
       <input type="hidden" name="kind" value={kind} />
       {doc && <input type="hidden" name="id" value={doc.id} />}
       {from && <input type="hidden" name="quotation_id" value={from.id} />}
-      <input type="hidden" name="items" value={JSON.stringify(rows.map((r) => ({ quantity: r.quantity, description: r.description, unit: r.unit, price: r.price })))} />
+      <input type="hidden" name="items" value={JSON.stringify(rows.map((r) => ({ quantity: r.quantity, description: r.description, unit: r.unit, price: r.price, product_id: r.product_id })))} />
 
       <Field label="Client" className="sm:col-span-2">
         <select name="client_id" required value={client} onChange={(e) => { setClient(e.target.value); setWht(whtFor(e.target.value, tax)); }} className="field">
@@ -82,6 +83,17 @@ export function DocumentEditor({ kind, clients, last, date, doc, from, clientId 
         <ul className="grid gap-4">
           {rows.map((r, i) => (
             <li key={r.key} className="grid grid-cols-2 gap-3 border border-navy-line p-4 sm:grid-cols-[1fr_5.5rem_5.5rem_8rem_9rem_auto] sm:items-start">
+              {(products.length > 0 || r.product_id) && (
+                <Field label={kind === "invoice" ? "From stock (leaves stock when you save)" : "From stock"} className="col-span-full max-w-xl">
+                  <select value={r.product_id ?? ""} className="field" onChange={(e) => {
+                    const p = products.find((x) => x.id === e.target.value);
+                    change(r.key, p ? { product_id: p.id, description: [p.name, [p.brand, p.part_number].filter(Boolean).join(" ")].filter((x, n) => x && !(n && p.name.includes(x))).join("\n"), unit: p.unit, ...(p.price !== null && { price: String(p.price) }) } : { product_id: undefined });
+                  }}>
+                    <option value="">Not from stock</option>
+                    {products.filter((p) => p.active || p.id === r.product_id).map((p) => <option key={p.id} value={p.id}>{[p.name, p.part_number].filter(Boolean).join(", ")} ({money(p.on_hand)} {p.unit})</option>)}
+                  </select>
+                </Field>
+              )}
               <Field label="Description" className="col-span-2 sm:col-span-1"><textarea rows={2} required maxLength={2000} value={r.description} onChange={(e) => change(r.key, { description: e.target.value })} className="field" /></Field>
               <Field label="Quantity"><input required inputMode="decimal" value={r.quantity} onChange={(e) => change(r.key, { quantity: e.target.value })} className="field" /></Field>
               <Field label="Unit"><input maxLength={20} value={r.unit} onChange={(e) => change(r.key, { unit: e.target.value })} className="field" /></Field>

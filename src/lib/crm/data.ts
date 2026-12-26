@@ -24,6 +24,12 @@ export type Payroll = {
   id: string; employee_id: string; employee_name: string; month: string; salary: number; allowance: number; bonus: number; loan_deduction: number; other_deduction: number; net: number; paid: number; balance: number; notes: string | null;
 };
 
+export type Product = {
+  id: string; slug: string; name: string; brand: string | null; part_number: string | null; category: string | null; description: string | null; unit: string; price: number | null;
+  reorder_at: number; shelf: string | null; notes: string | null; on_website: boolean; active: boolean; photo: string | null; photo_width: number | null; photo_height: number | null; on_hand: number; average_cost: number | null;
+};
+export type StockMove = { id: string; happened_on: string; kind: "opening" | "purchase" | "returned" | "invoice" | "used" | "correction"; quantity: number; unit_cost: number | null; document_id: string | null; note: string | null };
+
 /** The only way into CRM data: checks the login every time. */
 export async function crm() {
   await requireAdmin();
@@ -129,3 +135,18 @@ export async function listPayroll(f: { month?: string; employee?: string }) {
     return q.order("month", { ascending: false }).order("employee_name").range(a, b);
   });
 }
+
+/** Null until supabase/stock.sql has been run, so that the rest of the CRM works without it. */
+export async function listProducts(): Promise<Product[] | null> {
+  const db = await crm();
+  if ((await db.from("product_stock").select("id").limit(1)).error?.code === "PGRST205") return null;
+  return all<Product>((a, b) => db.from("product_stock").select("*").order("name").order("id").range(a, b));
+}
+export async function getProduct(id: string) {
+  return must<Product | null>(await (await crm()).from("product_stock").select("*").eq("id", id).maybeSingle());
+}
+export async function listStockMoves(product: string) {
+  const db = await crm();
+  return all<StockMove>((a, b) => db.from("stock_moves").select("*").eq("product_id", product).is("voided_at", null).order("happened_on", { ascending: false }).order("created_at", { ascending: false }).order("id").range(a, b));
+}
+export const isLow = (p: Product) => p.active && p.reorder_at > 0 && p.on_hand <= p.reorder_at;

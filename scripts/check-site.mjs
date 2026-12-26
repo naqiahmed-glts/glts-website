@@ -155,7 +155,7 @@ check((await (await get("/robots.txt")).text()).includes(`${LIVE}/sitemap.xml`),
 // ---------- admin without a valid session ----------
 for (const [label, headers] of [["no cookie", {}], ["a forged cookie", { cookie: `glts_admin=${Date.now() + 1e7}.${"A".repeat(43)}` }]]) {
   const id = "11111111-1111-4111-8111-111111111111";
-  for (const path of ["", "/requests", "/clients", "/clients/new", `/clients/${id}`, "/quotations", "/quotations/new", `/quotations/${id}`, `/quotations/${id}/edit`, "/invoices", "/invoices/new", `/invoices/${id}`, `/invoices/${id}/edit`, `/print/${id}`, "/cash-flow", `/cash-flow/${id}`, "/expenses", "/salaries", "/staff", `/staff/${id}`, "/accounts"]) {
+  for (const path of ["", "/requests", "/clients", "/clients/new", `/clients/${id}`, "/quotations", "/quotations/new", `/quotations/${id}`, `/quotations/${id}/edit`, "/invoices", "/invoices/new", `/invoices/${id}`, `/invoices/${id}/edit`, `/print/${id}`, "/cash-flow", `/cash-flow/${id}`, "/expenses", "/salaries", "/staff", `/staff/${id}`, "/stock", "/stock/new", `/stock/${id}`, "/accounts"]) {
     const r = await get(`/admin${path}`, { headers });
     check(r.status === 307 && r.headers.get("location")?.endsWith("/admin/login"), `/admin${path} with ${label}: ${r.status}`);
     check(!(await r.text()).includes("Sign out"), `/admin${path} content shown with ${label}`);

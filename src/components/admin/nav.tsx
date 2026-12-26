@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const links = [
-  ["/admin", "Overview"], ["/admin/clients", "Clients"], ["/admin/quotations", "Quotations"], ["/admin/invoices", "Invoices"], ["/admin/cash-flow", "Cash flow"],
+  ["/admin", "Overview"], ["/admin/clients", "Clients"], ["/admin/quotations", "Quotations"], ["/admin/invoices", "Invoices"], ["/admin/stock", "Stock"], ["/admin/cash-flow", "Cash flow"],
   ["/admin/expenses", "Expenses"], ["/admin/salaries", "Salaries"], ["/admin/staff", "Staff and loans"], ["/admin/accounts", "Accounts"], ["/admin/requests", "Website requests"],
 ];
 

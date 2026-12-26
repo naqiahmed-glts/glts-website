@@ -4,10 +4,13 @@ import { articles } from "@/content/articles";
 import { CONTENT_UPDATED } from "@/content/business";
 import { categories } from "@/content/categories";
 import { services } from "@/content/services";
-import { PAGE_SIZE, publishedProducts } from "@/lib/catalog";
+import { PAGE_SIZE, listPublished } from "@/lib/catalog";
 import { absolute } from "@/lib/seo";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const revalidate = 300;
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const publishedProducts = await listPublished();
   const pages = ["/", "/about", "/services", ...services.map((s) => `/services/${s.slug}`), "/products", "/clients", "/projects", "/resources", "/contact", "/request-quote", "/privacy", "/terms"];
   const categoryPages = categories.flatMap(({ slug }) => {
     const count = publishedProducts.filter((p) => p.category === slug).length;

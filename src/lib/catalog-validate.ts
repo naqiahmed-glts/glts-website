@@ -16,7 +16,8 @@ export type Product = {
   /** Date the facts were checked, YYYY-MM-DD. Required to publish. */
   verifiedOn: string | null;
   images: { src: string; alt: string; width: number; height: number }[];
-  availability: "enquiry" | "confirmed";
+  /** "stock" comes only from the stock records in the CRM, never from products.json. */
+  availability: "enquiry" | "confirmed" | "stock";
   equipment?: string[];
   specs?: { label: string; value: string; unit?: string }[];
   aliases?: string[];

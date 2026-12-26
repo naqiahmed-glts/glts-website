@@ -1,7 +1,7 @@
 /** CRM rules shared by the server, the forms and the tests. Pure functions only. */
 export type TaxType = "gst" | "srb" | "none";
 export type DocumentKind = "quotation" | "invoice";
-export type Item = { quantity: number; description: string; unit: string; price: number };
+export type Item = { quantity: number; description: string; unit: string; price: number; product_id?: string };
 export type Rates = { tax: number; incomeWht: number; salesWht: number };
 
 export const taxTypes: Record<TaxType, { label: string; short: string; rate: number; example: string }> = {
@@ -11,6 +11,8 @@ export const taxTypes: Record<TaxType, { label: string; short: string; rate: num
 };
 
 export const quotationStatuses = { draft: "Draft", sent: "Sent", accepted: "Accepted", rejected: "Rejected" } as const;
+
+export const stockKinds = { opening: "Opening stock", purchase: "Bought", returned: "Returned to stock", used: "Used or given out", correction: "Count correction", invoice: "Invoice" } as const;
 
 /** Suggestions only: any other category can be typed. */
 export const expenseCategories = ["Purchases and materials", "Subcontractors", "Petrol", "Transport", "Meals and entertainment", "Office rent", "Electricity, phone and internet", "Vehicle", "Taxes (FBR, SRB)", "Bank charges", "Commission", "Donations", "Medical", "Marketing", "Other"];

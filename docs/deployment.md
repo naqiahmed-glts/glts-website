@@ -18,7 +18,7 @@ Found on 24 December 2026: the live site is static hosting on Hostinger, and the
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | Real values, password of 12 characters or more; mark it as sensitive | Different values, or leave empty |
 | `CATALOG_PREVIEW` | Do not set | `true` to review draft parts |
 
-Before the first deployment, run `supabase/enquiries.sql` and then `supabase/crm.sql`, once each, in the Supabase SQL Editor. Each enquiry is saved in the `enquiries` table, then emailed. If the email fails, the visitor still sees success because the enquiry is saved, so check now and then for rows where `email_sent` is false.
+Before the first deployment, run `supabase/enquiries.sql`, `supabase/crm.sql` and `supabase/stock.sql`, in that order and once each, in the Supabase SQL Editor. Each enquiry is saved in the `enquiries` table, then emailed. If the email fails, the visitor still sees success because the enquiry is saved, so check now and then for rows where `email_sent` is false.
 
 Use SMTP port 465 or 587. Vercel blocks port 25. After changing a variable, redeploy.
 

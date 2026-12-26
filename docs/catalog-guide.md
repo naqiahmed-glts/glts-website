@@ -1,5 +1,9 @@
 # Adding parts to the catalog
 
+The normal way is the CRM: `/admin/stock` > Add item, with "Show on website" on. It needs no deployment; see the [CRM guide](crm-guide.md).
+
+The file described below is only for listings that are not stock items, or that need extra fields such as specifications or a data sheet. If both have the same `slug`, the stock item is shown.
+
 Parts live in `src/content/data/products.json`. Add a record, run `npm run check:catalog`, then rebuild and deploy. No page templates need to change.
 
 ## Example

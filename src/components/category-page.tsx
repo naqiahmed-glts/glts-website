@@ -8,11 +8,12 @@ import { CheckList, EnquiryBand, PageHeader } from "./ui";
 
 export const categoryPath = (slug: string, page = 1) => `/products/category/${slug}${page > 1 ? `/page/${page}` : ""}`;
 
-export function CategoryPage({ slug, page }: { slug: string; page: number }) {
+export async function CategoryPage({ slug, page }: { slug: string; page: number }) {
   const c = getCategory(slug);
   if (!c) notFound();
-  const pages = pageCount(slug);
-  const items = productsIn(slug).slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(toItem);
+  const pages = await pageCount(slug);
+  if (page > pages) notFound();
+  const items = (await productsIn(slug)).slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(toItem);
   const service = getService(c.relatedService)!;
   return (
     <>

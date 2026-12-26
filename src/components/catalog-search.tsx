@@ -18,9 +18,10 @@ export function ProductCard({ item }: { item: CatalogItem }) {
       {item.image && (
         <Image src={item.image.src} alt="" width={item.image.width} height={item.image.height} sizes="(min-width: 1024px) 22rem, (min-width: 640px) 45vw, 90vw" className="mb-4 aspect-[4/3] w-full cut-sm object-contain" />
       )}
-      <span className="font-semibold tabular-nums text-mint">{item.brand} {item.partNumber}</span>
+      <span className="font-semibold tabular-nums text-mint">{[item.brand, item.partNumber].filter(Boolean).join(" ")}</span>
       <span className="mt-1 text-lg leading-snug font-semibold group-hover:underline">{item.name}</span>
-      <span className="mt-2 text-pale">{item.shortDescription}</span>
+      {item.shortDescription && <span className="mt-2 text-pale">{item.shortDescription}</span>}
+      {item.availability === "stock" && <span className="mt-auto pt-4 font-semibold text-mint">In stock</span>}
     </Link>
   );
 }
@@ -40,10 +41,10 @@ export function CatalogView({ items, categories, query = "", filters = {} }: Pro
 
   const unique = (values: string[]) => [...new Set(values)].sort();
   const options: [(typeof filterKeys)[number], string, [string, string][]][] = [
-    ["brand", "Brand", unique(items.map((i) => i.brand)).map((b) => [b, b])],
+    ["brand", "Brand", unique(items.map((i) => i.brand).filter(Boolean)).map((b) => [b, b])],
     ["category", "Category", categories.filter((c) => items.some((i) => i.category === c.slug)).map((c) => [c.slug, c.name])],
     ["series", "Equipment series", unique(items.flatMap((i) => i.equipment)).map((s) => [s, s])],
-    ["availability", "Availability", items.some((i) => i.availability === "confirmed") ? [["confirmed", "Confirmed"], ["enquiry", "On enquiry"]] : []],
+    ["availability", "Availability", ([["stock", "In stock"], ["confirmed", "Confirmed"], ["enquiry", "On enquiry"]] as [string, string][]).filter(([value], _, list) => value !== "enquiry" ? items.some((i) => i.availability === value) : list.slice(0, 2).some(([v]) => items.some((i) => i.availability === v)))],
   ];
 
   function submit(e: React.FormEvent<HTMLFormElement>) {
