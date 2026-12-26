@@ -6,7 +6,7 @@ Open `/admin` and sign in. Everyone uses the same login, so everyone with it can
 
 1. Run `supabase/crm.sql` once in Supabase: SQL Editor > New query > paste > Run. Then do the same with `supabase/stock.sql`.
 2. **Accounts:** enter the opening balance of each account. The four current accounts are already there.
-3. **Clients:** add each client with its NTN, sales tax number, payment days and the tax it deducts.
+3. **Clients:** add each client with its NTN, sales tax number, and payment days.
 4. **Staff and loans:** add staff and their monthly salaries. For loans that already exist, see below.
 5. **Stock:** add each item with the quantity you have now and what it cost.
 6. **First numbers:** type the number of the first quotation and the first invoice of each type yourself. After that the next number is filled in.
@@ -44,7 +44,7 @@ Payments, salaries and loans appear in the cash flow by themselves. Do not enter
 ## Good to know
 
 - Values and taxes are rounded to whole rupees on each line, so printed totals always add up.
-- "Receivable" is the invoice total less the tax the client is expected to deduct. You can change both percentages on each invoice.
+- "Receivable" is the invoice total less the tax the client is expected to deduct. Set both percentages on the invoice; the next invoice of the same type for that client starts with the same ones.
 - Wrong entries can be removed, and unpaid invoices cancelled. Both stay in the database but no longer count.
 - An invoice or salary cannot be paid more than its balance.
 - **Loans from before the CRM:** record each as a loan given, dated before your first entry, and add the same amount to that account's opening balance. The balance then stays right.

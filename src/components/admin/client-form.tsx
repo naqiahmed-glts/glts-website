@@ -15,13 +15,6 @@ export function ClientForm({ client: c }: { client?: Client }) {
       <Field label="Payment days" name="payment_days" inputMode="numeric" defaultValue={c?.payment_days ?? 60} hint="Days to pay after an invoice is submitted." />
       <Field label="N.T.N. #" name="ntn" defaultValue={c?.ntn ?? ""} />
       <Field label="S.T. Reg. #" name="strn" defaultValue={c?.strn ?? ""} />
-      <fieldset className="grid gap-5 border border-navy-line p-4 sm:col-span-2 sm:grid-cols-2">
-        <legend className="px-2 font-semibold">Tax this client deducts before paying</legend>
-        <Field label="GST invoices: income tax %" name="goods_income_wht" inputMode="decimal" defaultValue={c?.goods_income_wht ?? 5.5} />
-        <Field label="SRB invoices: income tax %" name="services_income_wht" inputMode="decimal" defaultValue={c?.services_income_wht ?? 15} />
-        <Field label="GST invoices: share of sales tax %" name="goods_sales_wht" inputMode="decimal" defaultValue={c?.goods_sales_wht ?? 0} />
-        <Field label="SRB invoices: share of sales tax %" name="services_sales_wht" inputMode="decimal" defaultValue={c?.services_sales_wht ?? 20} />
-      </fieldset>
       <Field label="Private notes" className="sm:col-span-2"><textarea name="notes" rows={2} maxLength={2000} defaultValue={c?.notes ?? ""} className="field" /></Field>
       {c && <ActiveField active={c.active} yes="Active" no="Hidden from new documents" />}
     </ActionForm>

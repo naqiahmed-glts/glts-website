@@ -125,7 +125,7 @@ await has("Rs 1,000", "accounts");
 
 // Client
 await open("/admin/clients/new");
-await submit("Add client", { name: "Test Foods (Pvt) Ltd", address: "Plot 1\nKarachi", ntn: "1234567-8", goods_sales_wht: "20" }, { moves: true });
+await submit("Add client", { name: "Test Foods (Pvt) Ltd", address: "Plot 1\nKarachi", ntn: "1234567-8" }, { moves: true });
 const client = page.url().split("/").at(-1);
 await open("/admin/clients/new");
 await says("already a client", "Add client", { name: "Test Foods (Pvt) Ltd" });
@@ -144,7 +144,7 @@ await open("/admin/quotations/new");
 check(/^1047-/.test(await value("number")), `next quotation number is ${await value("number")}`);
 await open(`/admin/invoices/new?quotation=${quotation}`);
 check((await page.$$("fieldset li")).length === 2, "quotation items were not copied");
-await submit("Create invoice", { number: "212-1126", issued_on: "2026-11-05", submitted_on: "2026-11-05" }, { moves: true });
+await submit("Create invoice", { number: "212-1126", issued_on: "2026-11-05", submitted_on: "2026-11-05", sales_wht_rate: "20" }, { moves: true });
 const invoice = page.url().split("/").at(-1);
 // 163,457 + 18% = 192,879.26; less 5.5% of the total and 20% of the sales tax
 const row = sql("-c", `select subtotal, tax, total, receivable, due_on, (select status from public.documents where id = '${quotation}') from public.documents where id = '${invoice}'`).split("|");
@@ -152,6 +152,8 @@ check(row[0] === "163457.00" && Number(row[0]) + Number(row[1]) === Number(row[2
 const due = Number(row[3]);
 await open("/admin/invoices/new");
 check(/^213-/.test(await value("number")), `next goods invoice is ${await value("number")}`);
+await page.select('main [name="client_id"]', client);
+check((await value("income_wht_rate")) === "5.5" && (await value("sales_wht_rate")) === "20", "the client's last deductions were not filled in");
 await page.select('main [name="tax_type"]', "srb");
 await page.waitForFunction(() => document.querySelector('[name="tax_rate"]').value === "15");
 await item(0, ["Chiller service", "1", "Job", "10000"]);

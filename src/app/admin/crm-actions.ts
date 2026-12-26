@@ -14,7 +14,6 @@ export async function saveClient(_: FormState, form: FormData): Promise<FormStat
   return save(async () => {
     const db = await crm();
     const f = reader(form);
-    const percent = (name: string, label: string) => f.amount(name, label, { max: 100, empty: 0 });
     const days = f.amount("payment_days", "payment days", { max: 365, empty: 60 });
     if (!Number.isInteger(days)) throw new Invalid("Enter payment days as a whole number.");
     const row = {
@@ -27,10 +26,6 @@ export async function saveClient(_: FormState, form: FormData): Promise<FormStat
       strn: f.optional("strn", "the sales tax number"),
       notes: f.optional("notes", "the notes", 2000),
       payment_days: days,
-      goods_income_wht: percent("goods_income_wht", "income tax on goods"),
-      services_income_wht: percent("services_income_wht", "income tax on services"),
-      goods_sales_wht: percent("goods_sales_wht", "sales tax withheld on goods"),
-      services_sales_wht: percent("services_sales_wht", "sales tax withheld on services"),
       active: f.raw("active") !== "no",
     };
     const id = f.optionalId("id");
@@ -114,6 +109,11 @@ export async function saveDocument(_: FormState, form: FormData): Promise<FormSt
     const { data, error } = await db.from("documents").insert({ ...row, quotation_id: quotation, status: kind === "invoice" ? "open" : "draft" }).select("id").single();
     check(error, taken);
     updateTag(CATALOG_TAG);
+    // The client's next invoice of this type starts with the same deductions. Not worth failing over: the invoice is already saved.
+    if (kind === "invoice" && taxType !== "none") {
+      const { error: notKept } = await db.from("clients").update(taxType === "gst" ? { goods_income_wht: rates.incomeWht, goods_sales_wht: rates.salesWht } : { services_income_wht: rates.incomeWht, services_sales_wht: rates.salesWht }).eq("id", client.id);
+      if (notKept) console.error(`Client deductions not kept (${notKept.code || "no response"})`);
+    }
     if (quotation) await db.from("documents").update({ status: "accepted" }).eq("id", quotation).eq("kind", "quotation");
     go(`/admin/${folder}/${data!.id}`);
   });

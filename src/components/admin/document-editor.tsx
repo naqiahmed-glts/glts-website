@@ -108,10 +108,12 @@ export function DocumentEditor({ kind, clients, last, date, doc, from, clientId 
 
       {tax !== "none" && <Field label="Sales tax %"><input name="tax_rate" required inputMode="decimal" value={taxRate} onChange={(e) => setTaxRate(e.target.value)} className="field" /></Field>}
       {kind === "invoice" && (
-        <>
-          <Field label="Income tax deducted %" hint="Client keeps this share of the total."><input name="income_wht_rate" inputMode="decimal" value={wht[0]} onChange={(e) => setWht([e.target.value, wht[1]])} className="field" /></Field>
-          {tax !== "none" && <Field label="Sales tax deducted %" hint="Client keeps this share of the sales tax."><input name="sales_wht_rate" inputMode="decimal" value={wht[1]} onChange={(e) => setWht([wht[0], e.target.value])} className="field" /></Field>}
-        </>
+        <fieldset className="col-span-full grid gap-4 border border-navy-line p-4 sm:grid-cols-2">
+          <legend className="px-2 font-semibold">Tax the client deducts before paying</legend>
+          <p className="text-pale sm:col-span-2">Starts with what this client deducted on their last invoice of this type. Enter 0 if they pay in full.</p>
+          <Field label="Income tax %" hint="Share of the invoice total."><input name="income_wht_rate" inputMode="decimal" value={wht[0]} onChange={(e) => setWht([e.target.value, wht[1]])} className="field" /></Field>
+          {tax !== "none" && <Field label="Sales tax withheld %" hint="Share of the sales tax."><input name="sales_wht_rate" inputMode="decimal" value={wht[1]} onChange={(e) => setWht([wht[0], e.target.value])} className="field" /></Field>}
+        </fieldset>
       )}
       <dl className="col-span-full grid max-w-md grid-cols-[1fr_auto] gap-x-8 gap-y-1.5 tabular-nums sm:ml-auto sm:w-96 [&_dd]:text-right">
         <dt>Value</dt><dd>{money(t.subtotal)}</dd>
