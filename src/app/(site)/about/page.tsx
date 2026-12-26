@@ -4,7 +4,7 @@ import { EnquiryBand, PageHeader } from "@/components/ui";
 import { business } from "@/content/business";
 import { clients } from "@/content/clients";
 import { pageMeta } from "@/lib/seo";
-import workshop from "../../../public/images/company/glts-workshop.png";
+import workshop from "../../../../public/images/company/glts-workshop.png";
 
 export const metadata = pageMeta({
   title: "About Green Leaf Technical Services Karachi | GLTS",

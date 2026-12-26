@@ -51,6 +51,8 @@ const database = createHttpServer(async (req, res) => {
   for await (const chunk of req) body += chunk;
   const answer = (status, json) => { res.writeHead(status, { "content-type": "application/json" }); res.end(json && JSON.stringify(json)); };
   const url = new URL(req.url, "http://localhost");
+  // The CRM has its own check (scripts/check-crm.mjs); here its tables are empty.
+  if (url.pathname !== "/rest/v1/enquiries" && req.headers.apikey === "test-secret") return answer(200, []);
   if (url.pathname !== "/rest/v1/enquiries" || req.headers.apikey !== "test-secret") return answer(401, { code: "401", message: "bad request" });
   if (req.method === "POST") {
     if (clash) { clash = false; return answer(409, { code: "23505", message: "duplicate" }); }
@@ -152,12 +154,15 @@ check((await (await get("/robots.txt")).text()).includes(`${LIVE}/sitemap.xml`),
 
 // ---------- admin without a valid session ----------
 for (const [label, headers] of [["no cookie", {}], ["a forged cookie", { cookie: `glts_admin=${Date.now() + 1e7}.${"A".repeat(43)}` }]]) {
-  const r = await get("/admin", { headers });
-  check(r.status === 307 && r.headers.get("location")?.endsWith("/admin/login"), `admin with ${label}: ${r.status}`);
-  check(!(await r.text()).includes("newest first"), `admin content shown with ${label}`);
+  const id = "11111111-1111-4111-8111-111111111111";
+  for (const path of ["", "/requests", "/clients", "/clients/new", `/clients/${id}`, "/quotations", "/quotations/new", `/quotations/${id}`, `/quotations/${id}/edit`, "/invoices", "/invoices/new", `/invoices/${id}`, `/invoices/${id}/edit`, `/print/${id}`, "/cash-flow", `/cash-flow/${id}`, "/expenses", "/salaries", "/staff", `/staff/${id}`, "/accounts"]) {
+    const r = await get(`/admin${path}`, { headers });
+    check(r.status === 307 && r.headers.get("location")?.endsWith("/admin/login"), `/admin${path} with ${label}: ${r.status}`);
+    check(!(await r.text()).includes("Sign out"), `/admin${path} content shown with ${label}`);
+  }
 }
 // The data request used for in-page navigation. Next.js first redirects it to add a cache marker, so follow.
-const flight = await (await get("/admin", { headers: { rsc: "1" }, redirect: "follow" })).text();
+const flight = await (await get("/admin/requests", { headers: { rsc: "1" }, redirect: "follow" })).text();
 check(flight.includes("/admin/login") && !flight.includes("newest first"), "admin page data is not protected");
 check((await get("/admin/login")).headers.get("x-robots-tag")?.includes("noindex"), "admin login is indexable");
 
@@ -282,20 +287,21 @@ else {
   await signIn("wrong password");
   await alertSays("is wrong");
   await signIn("correct horse battery");
-  await page.waitForFunction(() => document.querySelector("h1")?.textContent === "Quote requests");
+  await page.waitForFunction(() => document.querySelector("h1")?.textContent === "Overview");
+  await page.goto(`${BASE}/admin/requests`, { waitUntil: "networkidle0" });
   const [cookie] = (await page.cookies()).filter((c) => c.name === "glts_admin");
   check(cookie?.httpOnly && cookie.secure && cookie.path === "/admin", "admin session cookie is not protected");
   await page.click("details summary");
   check(await page.$eval("details", (e) => e.open && e.innerText.includes("ABC-999") && e.innerText.includes("browser@example.com")), "admin does not show the saved enquiry");
   for (const width of [320, 1440]) {
     await page.setViewport({ width, height: 900 });
-    check(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `/admin @${width}: horizontal overflow`);
+    check(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `/admin/requests @${width}: horizontal overflow`);
     await page.addScriptTag({ path: axePath });
     const found = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] })).violations.map((v) => `${v.id} (${v.nodes[0].target})`));
-    check(found.length === 0, `/admin @${width}: ${found.join("; ")}`);
+    check(found.length === 0, `/admin/requests @${width}: ${found.join("; ")}`);
     if (shots) await page.screenshot({ path: `${shots}/${width}_admin.png` });
   }
-  await page.click("main form button");
+  await page.click("header form button");
   await page.waitForSelector("#password");
   check(!(await page.cookies()).some((c) => c.name === "glts_admin"), "signing out kept the session");
   for (let i = 0; i < 3; i++) { await signIn("wrong password"); await alertSays("is wrong"); }

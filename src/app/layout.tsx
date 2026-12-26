@@ -1,10 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import { Footer } from "@/components/footer";
-import { Header } from "@/components/header";
-import { ContactClickTracking } from "@/components/tracking";
 import { business, SITE_URL } from "@/content/business";
-import { services } from "@/content/services";
 import "./globals.css";
 
 const saira = localFont({ src: "./fonts/saira-semibold-latin.woff2", variable: "--font-saira", weight: "600", display: "swap" });
@@ -26,14 +22,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <a href="#main" className="sr-only z-50 bg-white text-navy-deep px-4 py-3 font-semibold focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
           Skip to main content
         </a>
-        <Header
-          services={services.map((s) => ({ href: `/services/${s.slug}`, label: s.name }))}
-          phone={{ href: business.phoneHref, display: business.phoneDisplay }}
-          whatsapp={{ href: business.whatsappHref, display: business.whatsappDisplay }}
-        />
-        <main id="main" tabIndex={-1} className="flex-1 outline-none">{children}</main>
-        <Footer />
-        <ContactClickTracking />
+        {children}
       </body>
     </html>
   );

@@ -1,7 +1,7 @@
 # GLTS website
 
 Website for Green Leaf Technical Services: Next.js (App Router), TypeScript and Tailwind CSS.
-Pages are prerendered. Only the quote page and the enquiry endpoint run on request. Quote requests are saved in Supabase and emailed. Staff read them at `/admin`, which is not linked from the site.
+Pages are prerendered. Only the quote page and the enquiry endpoint run on request. Quote requests are saved in Supabase and emailed. Staff read them at `/admin`, which is not linked from the site and also holds the CRM: clients, quotations, invoices, cash flow, expenses, salaries and accounts. See the [CRM guide](docs/crm-guide.md).
 
 ## Run it
 
@@ -18,8 +18,9 @@ npm run dev                  # http://localhost:3000
 | `npm run build` | Checks the catalog data, then builds for production |
 | `npm start` | Serves the production build |
 | `npm run lint` / `npm run typecheck` | Static checks |
-| `npm test` | Unit tests: catalog search, catalog rules, enquiry validation |
+| `npm test` | Unit tests: catalog search, catalog rules, enquiry validation, CRM amounts |
 | `npm run test:site` | End-to-end checks of the last build: pages, metadata, links, redirects, form delivery to a local test mail server, layout at four widths, accessibility. The browser part needs Chrome. |
+| `npm run test:crm` | The CRM in a browser against a temporary local database. Needs Chrome, PostgreSQL and PostgREST; see the top of `scripts/check-crm.mjs`. |
 
 ## Where to edit
 
@@ -35,8 +36,19 @@ npm run dev                  # http://localhost:3000
 
 When page text changes, update `CONTENT_UPDATED` in `business.ts`. The sitemap uses it.
 
+## CRM code
+
+| Part | Where |
+|---|---|
+| Tables, balances and payment limits | `supabase/crm.sql` |
+| Tax types, rounding, numbering, categories | `src/lib/crm/calc.ts` |
+| NTN, STRN and address on printed documents | `src/lib/crm/company.ts` |
+| Reads and saves | `src/lib/crm/data.ts`, `src/app/admin/crm-actions.ts` |
+| Pages | `src/app/admin/(crm)/`, `src/app/admin/print/` |
+
 ## More
 
+- [CRM guide for staff](docs/crm-guide.md)
 - [Launch checklist and items to confirm](docs/launch-checklist.md)
 - [Deployment and rollback](docs/deployment.md)
 - [Redirect map](docs/redirect-map.md)

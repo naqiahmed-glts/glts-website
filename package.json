@@ -11,7 +11,8 @@
     "prebuild": "npm run check:catalog",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "test:site": "node scripts/check-site.mjs"
+    "test:site": "node scripts/check-site.mjs",
+    "test:crm": "node scripts/check-crm.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",

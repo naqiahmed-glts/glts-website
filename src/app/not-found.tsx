@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SiteShell } from "@/components/site-shell";
 import { PartSearch } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Page not found | GLTS" };
 
 export default function NotFound() {
   return (
+    <SiteShell>
     <section className="section">
       <div className="wrap max-w-3xl">
         <h1>Page not found</h1>
@@ -18,5 +20,6 @@ export default function NotFound() {
         </p>
       </div>
     </section>
+    </SiteShell>
   );
 }

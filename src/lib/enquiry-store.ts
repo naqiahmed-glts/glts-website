@@ -1,19 +1,10 @@
 import "server-only";
-import { createClient } from "@supabase/supabase-js";
 import { requireAdmin } from "@/lib/admin-session";
+import { connect } from "@/lib/supabase";
 import type { Enquiry } from "@/lib/enquiry";
 
 const TIMEOUT = 8_000;
 const DUPLICATE = "23505";
-
-/** Null when Supabase is not set up; the form then relies on email alone. */
-function connect() {
-  // Read at run time: writing process.env.NEXT_PUBLIC_… directly would fix the value at build time.
-  const env = process.env;
-  const url = env.SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!url || !env.SUPABASE_SECRET_KEY) return null;
-  return createClient(url, env.SUPABASE_SECRET_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
-}
 
 /** Saves the enquiry under a new reference. Returns false if Supabase is not set up, and throws if saving fails. */
 export async function storeEnquiry({ type, fields: f, productId }: Enquiry, newReference: () => string): Promise<string | false> {

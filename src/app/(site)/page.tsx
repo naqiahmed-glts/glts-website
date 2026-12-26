@@ -9,7 +9,7 @@ import { business, processSteps } from "@/content/business";
 import { clients, sectors } from "@/content/clients";
 import { services } from "@/content/services";
 import { absolute, BUSINESS_ID, businessSchema, pageMeta } from "@/lib/seo";
-import workshop from "../../public/images/company/glts-workshop.png";
+import workshop from "../../../public/images/company/glts-workshop.png";
 
 export const metadata = pageMeta({
   title: "Industrial HVAC & Chiller Services Pakistan | GLTS",

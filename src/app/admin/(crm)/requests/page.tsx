@@ -4,9 +4,8 @@ import { Icon } from "@/components/icons";
 import { getService } from "@/content/services";
 import { requireAdmin } from "@/lib/admin-session";
 import { ENQUIRIES_PER_PAGE, listEnquiries, type StoredEnquiry } from "@/lib/enquiry-store";
-import { logout } from "./actions";
 
-export const metadata: Metadata = { title: "Quote requests | GLTS admin", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Website requests | GLTS admin", robots: { index: false, follow: false } };
 
 const kinds: Record<string, string> = { service: "Service", parts: "Spare parts", project: "Project" };
 const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Karachi" });
@@ -49,20 +48,18 @@ function Enquiry({ e }: { e: StoredEnquiry }) {
   );
 }
 
-export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
+export default async function AdminPage({ searchParams }: PageProps<"/admin/requests">) {
   await requireAdmin();
   const page = Math.min(10_000, Math.max(1, Math.trunc(Number((await searchParams).page)) || 1));
   const result = await listEnquiries(page);
   const pages = result ? Math.ceil(result.total / ENQUIRIES_PER_PAGE) : 0;
   return (
-    <section className="section">
-      <div className="wrap">
+    <>
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
-            <h1>Quote requests</h1>
+            <h1>Website requests</h1>
             {result && <p className="mt-3 text-pale">{result.total} in total, newest first. Times are for Karachi.</p>}
           </div>
-          <form action={logout}><button className="btn btn-outline">Sign out</button></form>
         </div>
         {!result ? (
           <p role="alert" className="cut-sm mt-10 border border-error bg-error-deep p-4 font-semibold">The requests could not be loaded. Check the Supabase settings and try again.</p>
@@ -73,12 +70,11 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
         )}
         {(pages > 1 || page > 1) && (
           <nav aria-label="Pages" className="mt-8 flex flex-wrap items-center gap-4">
-            {page > 1 && <Link href={`/admin?page=${page - 1}`} className="btn btn-outline">Newer</Link>}
+            {page > 1 && <Link href={`/admin/requests?page=${page - 1}`} className="btn btn-outline">Newer</Link>}
             {pages > 1 && <span>Page {page} of {pages}</span>}
-            {page < pages && <Link href={`/admin?page=${page + 1}`} className="btn btn-outline">Older</Link>}
+            {page < pages && <Link href={`/admin/requests?page=${page + 1}`} className="btn btn-outline">Older</Link>}
           </nav>
         )}
-      </div>
-    </section>
+    </>
   );
 }

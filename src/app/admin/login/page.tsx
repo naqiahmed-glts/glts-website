@@ -8,12 +8,12 @@ export const metadata: Metadata = { title: "Admin login | GLTS", robots: { index
 export default async function LoginPage() {
   if (await isAdmin()) redirect("/admin");
   return (
-    <section className="section bg-navy">
+    <main id="main" tabIndex={-1} className="section flex-1 bg-navy outline-none">
       <div className="wrap max-w-lg">
         <h1 className="text-4xl">Admin login</h1>
-        <p className="mt-4 text-pale">For GLTS staff. Sign in to see quote requests.</p>
+        <p className="mt-4 text-pale">For GLTS staff. Sign in to open the CRM.</p>
         <LoginForm />
       </div>
-    </section>
+    </main>
   );
 }

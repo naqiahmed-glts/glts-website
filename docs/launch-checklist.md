@@ -26,6 +26,9 @@
 - [ ] Vercel Firewall rate limit set on `/api/enquiry`
 - [ ] Real enquiry emails received in both mailboxes
 - [ ] Admin login works on the live site, with a strong password that is used nowhere else
+- [ ] `supabase/crm.sql` has been run, and the opening balances are entered
+- [ ] The CRM data in Supabase is backed up daily
+- [ ] GLTS's accountant has checked one GST, one SRB and one cash invoice
 - [ ] Enquiries appear in the Supabase `enquiries` table with `email_sent` true
 - [ ] Someone at GLTS checks for rows where `email_sent` is false
 - [ ] SPF, DKIM and DMARC pass

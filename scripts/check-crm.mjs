@@ -1,0 +1,241 @@
+// End-to-end check of the CRM in a real browser, against a real but temporary database.
+// Needs `npm run build` first, PostgreSQL 15+ (initdb and postgres on PATH), Chrome, and PostgREST,
+// the server that Supabase puts in front of the database: https://github.com/PostgREST/postgrest/releases
+//   POSTGREST=/path/to/postgrest npm run test:crm
+// The database lives in a temporary folder and is deleted afterwards. Your Supabase project is never contacted.
+import { execFileSync, spawn } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { createServer, request } from "node:http";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import puppeteer from "puppeteer-core";
+
+const [PG, REST, PROXY, PORT] = [54391, 54392, 54393, 4391];
+const BASE = `http://localhost:${PORT}`;
+const chrome = [process.env.CHROME_PATH, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/chromium"].find((p) => p && existsSync(p));
+const shots = process.env.SCREENSHOTS;
+if (shots) mkdirSync(shots, { recursive: true });
+const problems = [];
+let checks = 0;
+const check = (ok, message) => { checks++; if (!ok) problems.push(message); };
+
+// ---------- database, API, site ----------
+const dir = mkdtempSync(join(tmpdir(), "glts-crm-"));
+const running = [];
+const run = (cmd, args, env = {}) => { const p = spawn(cmd, args, { env: { ...process.env, ...env }, stdio: ["ignore", "ignore", "pipe"] }); let log = ""; p.stderr.on("data", (d) => { log += d; }); p.log = () => log; running.push(p); return p; };
+process.on("exit", () => { for (const p of running.reverse()) p.kill("SIGINT"); rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); });
+const until = async (what, test) => { for (let i = 0; i < 80; i++) { try { if (await test()) return; } catch { /* not yet */ } await new Promise((r) => setTimeout(r, 150)); } throw new Error(`${what} did not start`); };
+const sql = (...args) => execFileSync("psql", ["-h", "127.0.0.1", "-p", String(PG), "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-qAt", ...args], { encoding: "utf8" }).trim();
+
+execFileSync("initdb", ["-D", `${dir}/data`, "-U", "postgres", "-A", "trust", "-E", "UTF8", "--locale=C"], { stdio: "ignore" });
+run("postgres", ["-D", `${dir}/data`, "-p", String(PG), "-k", "", "-c", "listen_addresses=127.0.0.1", "-c", "fsync=off"]);
+await until("Postgres", () => sql("-c", "select 1") === "1");
+// The roles and default rights of a new Supabase project.
+sql("-c", "create role anon; create role authenticated; create role service_role bypassrls; grant usage on schema public to anon, authenticated, service_role; alter default privileges in schema public grant all on tables to anon, authenticated, service_role; alter default privileges in schema public grant all on functions to anon, authenticated, service_role;");
+sql("-f", "supabase/enquiries.sql");
+sql("-1", "-f", "supabase/crm.sql");
+run(process.env.POSTGREST || "postgrest", [], { PGRST_DB_URI: `postgres://postgres@127.0.0.1:${PG}/postgres`, PGRST_DB_ANON_ROLE: "service_role", PGRST_DB_SCHEMAS: "public", PGRST_DB_MAX_ROWS: "1000", PGRST_SERVER_HOST: "127.0.0.1", PGRST_SERVER_PORT: String(REST) });
+await until("PostgREST", async () => (await fetch(`http://127.0.0.1:${REST}/clients`)).ok);
+const proxy = createServer((req, res) => {
+  if (req.headers.apikey !== "test-secret") return res.writeHead(401).end();
+  const headers = { ...req.headers };
+  delete headers.authorization;
+  req.pipe(request({ host: "127.0.0.1", port: REST, path: req.url.replace("/rest/v1", ""), method: req.method, headers }, (r) => { res.writeHead(r.statusCode, r.headers); r.pipe(res); }));
+}).listen(PROXY, "127.0.0.1");
+const site = run(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(PORT)], { SUPABASE_URL: `http://127.0.0.1:${PROXY}`, SUPABASE_SECRET_KEY: "test-secret", ADMIN_USERNAME: "tester", ADMIN_PASSWORD: "correct horse battery", SMTP_HOST: "" });
+await until("The site", async () => (await fetch(`${BASE}/robots.txt`)).ok);
+
+for (const role of ["anon", "authenticated"]) for (const t of ["clients", "accounts", "employees", "documents", "payroll", "transactions", "invoices", "payroll_status", "employee_status"]) check(sql("-c", `select has_table_privilege('${role}', 'public.${t}', 'select,insert,update,delete')`) === "f", `${role} can use ${t}`);
+check(sql("-c", "select has_function_privilege('anon', 'public.account_balances(date)', 'execute')") === "f", "anon can read balances");
+
+// ---------- browser ----------
+const browser = await puppeteer.launch({ executablePath: chrome, headless: true, protocolTimeout: 20_000 });
+const page = await browser.newPage();
+page.setDefaultTimeout(10_000);
+await page.setViewport({ width: 1440, height: 900 });
+page.on("pageerror", (e) => problems.push(`${page.url()} script error: ${e.message}`));
+page.on("console", (m) => { if (m.type() === "error" && !/404/.test(m.text())) problems.push(`${page.url()} console: ${m.text()}`); });
+page.on("dialog", (d) => d.accept());
+process.on("uncaughtException", async (e) => {
+  console.log(`Stopped after ${checks} checks at ${page.url()}\n${e.stack.split("\n").filter((l) => !/node_modules|node:/.test(l)).join("\n")}\nPage: ${await text().catch(() => "")}\nServer: ${site.log()}\n${problems.join("\n")}`);
+  await browser.close();
+  process.exit(1);
+});
+const open = (path) => page.goto(BASE + path, { waitUntil: "networkidle0" });
+const text = () => page.$eval("main", (e) => e.innerText.replace(/\s+/g, " "));
+const has = async (s, where) => check((await text()).includes(s), `${where}: "${s}" is missing`);
+/** Finds the form by its button, fills it by field name, submits it and waits for the answer. */
+async function submit(button, values = {}, { moves = false } = {}) {
+  const form = await page.evaluateHandle((b) => [...document.querySelectorAll("main form")].find((f) => [...f.querySelectorAll("button")].some((x) => x.textContent === b)), button);
+  if (!form.asElement()) throw new Error(`No form "${button}" on ${page.url()}`);
+  await form.evaluate((f) => { for (let d = f.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; });
+  for (const [name, value] of Object.entries(values)) {
+    const field = await form.waitForSelector(`[name="${name}"]`);
+    await field.evaluate((e, v) => {
+      if (e.tagName === "SELECT") v = [...e.options].find((o) => o.value === v || o.textContent === v)?.value ?? `missing option ${v}`;
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), "value").set.call(e, v);
+      e.dispatchEvent(new Event(e.tagName === "SELECT" ? "change" : "input", { bubbles: true }));
+    }, String(value));
+  }
+  const from = await page.evaluate(() => [location.href, document.querySelector("h1").textContent]);
+  await form.evaluate((f, b) => { f.querySelector('[role="status"]').textContent = ""; [...f.querySelectorAll("button")].find((x) => x.textContent === b).click(); }, button);
+  if (moves) { await page.waitForFunction(([url, title]) => location.href !== url && document.querySelector("h1").textContent !== title, {}, from); return ""; }
+  return page.waitForFunction((f) => (f.isConnected ? f.querySelector('[role="status"]').textContent : "gone"), {}, form).then((h) => h.jsonValue());
+}
+const says = async (expected, ...args) => { const got = await submit(...args); check(got.includes(expected), `"${args[0]}" answered "${got}", expected "${expected}"`); };
+const item = (i, values) => page.evaluate((n, v) => {
+  const inputs = document.querySelectorAll("fieldset li")[n].querySelectorAll("textarea, input");
+  v.forEach((x, k) => { Object.getOwnPropertyDescriptor(Object.getPrototypeOf(inputs[k]), "value").set.call(inputs[k], x); inputs[k].dispatchEvent(new Event("input", { bubbles: true })); });
+}, i, values);
+const balance = (name) => Number(sql("-c", `select balance from public.account_balances() where name = '${name.replace("'", "''")}'`));
+const value = (name) => page.$eval(`main [name="${name}"]`, (e) => e.value);
+
+await open("/admin");
+await page.type("#username", "tester");
+await page.type("#password", "correct horse battery");
+await page.click("main form button");
+await page.waitForFunction(() => document.querySelector("h1")?.textContent === "Overview");
+await has("Rs 0", "empty overview");
+
+// Accounts
+await open("/admin/accounts");
+for (const a of ["Company Meezan Bank", "Company Al Habib Bank", "Sami's Meezan Bank", "Cash In Hand"]) await has(a, "accounts");
+await says("Account added.", "Add account", { name: "Test Wallet", opening_balance: "1,000" });
+await says("already an account", "Add account", { name: "Test Wallet" });
+await has("Rs 1,000", "accounts");
+
+// Client
+await open("/admin/clients/new");
+await submit("Add client", { name: "Test Foods (Pvt) Ltd", address: "Plot 1\nKarachi", ntn: "1234567-8", goods_sales_wht: "20" }, { moves: true });
+const client = page.url().split("/").at(-1);
+await open("/admin/clients/new");
+await says("already a client", "Add client", { name: "Test Foods (Pvt) Ltd" });
+
+// Quotation, then the invoice made from it
+await open(`/admin/quotations/new?client=${client}`);
+await item(0, ["Copper pipe\n1/2 inch", "2", "Rft", "50,000"]);
+await page.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent === "Add item").click());
+await item(1, ["Fan motor", "1", "Nos", "63,457"]);
+await submit("Create quotation", { number: "1046-000-2026", issued_on: "2026-11-02", terms: "Payment in 60 days" }, { moves: true });
+const quotation = page.url().split("/").at(-1);
+await has("192,879", "quotation");
+await has("One Hundred and Ninety Two Thousand", "quotation in words");
+await says("Status saved.", "Save status", { status: "Sent" });
+await open("/admin/quotations/new");
+check(/^1047-/.test(await value("number")), `next quotation number is ${await value("number")}`);
+await open(`/admin/invoices/new?quotation=${quotation}`);
+check((await page.$$("fieldset li")).length === 2, "quotation items were not copied");
+await submit("Create invoice", { number: "212-1126", issued_on: "2026-11-05", submitted_on: "2026-11-05" }, { moves: true });
+const invoice = page.url().split("/").at(-1);
+// 163,457 + 18% = 192,879.26; less 5.5% of the total and 20% of the sales tax
+const row = sql("-c", `select subtotal, tax, total, receivable, due_on, (select status from public.documents where id = '${quotation}') from public.documents where id = '${invoice}'`).split("|");
+check(row[0] === "163457.00" && Number(row[0]) + Number(row[1]) === Number(row[2]) && row[4] === "2027-01-04" && row[5] === "accepted", `invoice saved as ${row}`);
+const due = Number(row[3]);
+await open("/admin/invoices/new");
+check(/^213-/.test(await value("number")), `next goods invoice is ${await value("number")}`);
+await page.select('main [name="tax_type"]', "srb");
+await page.waitForFunction(() => document.querySelector('[name="tax_rate"]').value === "15");
+await item(0, ["Chiller service", "1", "Job", "10000"]);
+await submit("Create invoice", { client_id: "Test Foods (Pvt) Ltd", number: "S-143", issued_on: "2026-11-06" }, { moves: true });
+await has("Not submitted", "service invoice");
+await says("saved", "Mark as submitted", { submitted_on: "2026-09-01" });
+await has("31 Oct 2026", "due date of the service invoice");
+await open("/admin/invoices/new");
+await item(0, ["Again", "1", "Nos", "5"]);
+await says("already used", "Create invoice", { client_id: "Test Foods (Pvt) Ltd", number: "212-1126" });
+await page.select('main [name="tax_type"]', "none");
+await submit("Create invoice", { client_id: "Test Foods (Pvt) Ltd", number: "C-1" }, { moves: true });
+check(sql("-c", "select total, tax, receivable from public.documents where number = 'C-1'") === "5.00|0.00|5.00", "cash invoice has tax");
+await submit("Cancel invoice");
+await page.waitForFunction(() => document.querySelector("main").innerText.includes("CANCELLED"));
+
+// Payments: part, too much, rest, removal, write-off
+await open(`/admin/invoices/${invoice}`);
+await says("Payment recorded.", "Record payment", { amount: "100,000", account_id: "Company Meezan Bank", happened_on: "2026-12-01" });
+check(Number(await value("amount")) === Number((due - 100000).toFixed(2)), `remaining amount offered is ${await value("amount")}`);
+await says("more than the remaining balance", "Record payment", { amount: String(due), account_id: "Company Meezan Bank" });
+check(balance("Company Meezan Bank") === 100000, "a refused payment changed the account");
+await open(`/admin/invoices/${invoice}/edit`);
+await item(0, ["Copper pipe", "1", "Rft", "1"]);
+await item(1, ["Fan motor", "1", "Nos", "1"]);
+await says("less than what the client has already paid", "Save invoice");
+await open(`/admin/invoices/${invoice}`);
+await submit("Record payment", { amount: String(Number((due - 100010).toFixed(2))), account_id: "Cash In Hand", happened_on: "2026-12-02" });
+await submit("Write off Rs 10");
+await page.waitForFunction(() => /Received/.test(document.querySelector("main").innerText));
+await submit("Remove this payment");
+await page.waitForFunction(() => /part|Partially/i.test(document.querySelector("main p").innerText));
+check(balance("Company Meezan Bank") === 0, "a removed payment still counts");
+await submit("Record payment", { amount: "100000", account_id: "Company Meezan Bank", happened_on: "2026-12-01" });
+check(sql("-c", `select balance from public.invoices where id = '${invoice}'`) === "0.00", "invoice is not settled");
+
+// Cash book: expense, transfer, form state after a transfer, edit
+await open("/admin/cash-flow?month=2026-12");
+await says("Entry added.", "Add entry", { amount: "2,500.50", happened_on: "2026-12-03", account_id: "Cash In Hand", category: "Fuel", description: "Petrol" });
+await says("two different", "Add entry", { direction: "transfer", amount: "500", happened_on: "2026-12-04", account_id: "Cash In Hand", to_account_id: "Cash In Hand" });
+await says("Entry added.", "Add entry", { direction: "transfer", amount: "40000", happened_on: "2026-12-04", account_id: "Company Meezan Bank", to_account_id: "Cash In Hand" });
+check((await value("direction")) === "out" && !(await page.$('[name="to_account_id"]')), "the entry form is mixed up after a transfer");
+const cash = Number((due - 100010 - 2500.5 + 40000).toFixed(2));
+check(balance("Company Meezan Bank") === 60000 && balance("Cash In Hand") === cash, `balances after the transfer: ${balance("Company Meezan Bank")}, ${balance("Cash In Hand")} instead of ${cash}`);
+const closing = await page.$$eval(".data-table tr", (r) => [r.at(-2), r.at(-1)].map((x) => x.querySelectorAll(".num")[2].textContent));
+check(closing[0] === closing[1], `running balance ${closing[0]} differs from the closing balance ${closing[1]}`);
+await page.evaluate(() => [...document.querySelectorAll("main a")].find((a) => a.textContent.includes("Petrol")).click());
+await page.waitForFunction(() => document.querySelector("h1").textContent === "Cash entry");
+await submit("Save entry", { amount: "3000" }, { moves: true });
+await open("/admin/expenses?month=2026-12");
+await has("Fuel (100%)", "expenses");
+await has("Rs 3,000 in", "expenses");
+
+// Staff, loan, salary in parts
+await open("/admin/staff");
+await submit("Add person", { name: "Test Person", salary: "50000", allowance: "5000" }, { moves: true });
+await says("Loan recorded.", "Record", { amount: "20000", account_id: "Cash In Hand", happened_on: "2026-12-05" });
+await says("more than the loan", "Record", { loan: "repaid", amount: "20001", account_id: "Cash In Hand" });
+await open("/admin/salaries?month=2026-12");
+await submit("Create salary sheet");
+await page.waitForFunction(() => document.querySelector("main").innerText.includes("Test Person"));
+await says("more than the Rs 20,000", "Save salary", { loan_deduction: "20001" });
+await says("Salary saved.", "Save salary", { loan_deduction: "5000", bonus: "1000" });
+await says("recorded", "Record payment", { amount: "30000", account_id: "Cash In Hand", happened_on: "2026-12-06" });
+await says("more than the remaining", "Record payment", { amount: "21001", account_id: "Cash In Hand" });
+check(sql("-c", "select net, paid, balance from public.payroll_status") === "51000.00|30000.00|21000.00", "salary balance is wrong");
+check(sql("-c", "select loan_balance from public.employee_status") === "15000.00", "loan balance is wrong");
+await open("/admin/expenses?month=2026-12");
+await has("Rs 33,000 in", "expenses without the loan");
+
+// More than 1,000 entries: Supabase cuts lists off there
+sql("-c", "insert into public.transactions (happened_on, direction, account_id, amount, description, category) select '2026-10-01'::date + i % 28, 'out', (select id from public.accounts where name = 'Test Wallet'), 1, 'Bulk', 'Bulk' from generate_series(1, 1200) i");
+await open("/admin/expenses?month=2026-10");
+await has("Rs 1,200 in", "long lists");
+await open("/admin/accounts");
+await has("Rs -200", "negative balance");
+
+// ---------- every page: layout and accessibility ----------
+const axe = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
+const entry = sql("-c", "select id from public.transactions where kind = 'general' and description = 'Petrol'");
+const person = sql("-c", "select id from public.employees");
+const paths = ["", "/clients", "/clients/new", `/clients/${client}`, "/quotations", "/quotations/new", `/quotations/${quotation}`, `/quotations/${quotation}/edit`, "/invoices?show=all", "/invoices/new", `/invoices/${invoice}`, `/invoices/${invoice}/edit`, `/print/${invoice}`, `/print/${invoice}?letterhead=1`, "/cash-flow?month=2026-12", `/cash-flow/${entry}`, "/expenses?month=2026-12", "/salaries?month=2026-12", "/staff", `/staff/${person}`, "/accounts", "/requests"];
+for (const width of [320, 1440]) {
+  await page.setViewport({ width, height: 900 });
+  for (const path of paths) {
+    await page.goto(`${BASE}/admin${path}`, { waitUntil: "load" });
+    if (path.startsWith("/salaries")) await page.$$eval("details", (d) => d.forEach((x) => { x.open = true; }));
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    check(wide <= 0, `/admin${path} @${width}: ${wide}px horizontal overflow`);
+    await page.addScriptTag({ path: axe });
+    const found = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] })).violations.map((v) => `${v.id} (${v.nodes[0].target})`));
+    check(found.length === 0, `/admin${path} @${width}: ${found.join("; ")}`);
+    if (shots) await page.screenshot({ path: `${shots}/${width}_admin${path.replace(/[0-9a-f-]{36}/, "id").replace(/[^a-z0-9]+/gi, "_")}.png`, fullPage: true });
+  }
+}
+for (const path of ["/clients/nope", `/invoices/${quotation}`, `/quotations/${invoice}`, `/print/${client}`]) check(/not found|could not be found|404/i.test(await page.goto(`${BASE}/admin${path}`).then((r) => r.text())), `/admin${path} should not exist`);
+await open(`/admin/print/${invoice}`);
+const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true, ...(shots && { path: `${shots}/invoice.pdf` }) });
+check((Buffer.from(pdf).toString("latin1").match(/\/Type\s*\/Page\b/g) ?? []).length === 1, "a short invoice does not fit on one page");
+
+await browser.close();
+proxy.close();
+if (/CRM (read|save) failed/.test(site.log())) problems.push(`server log: ${site.log().match(/CRM (read|save) failed.*/)[0]}`);
+console.log(problems.length ? `${problems.length} problem(s) in ${checks} checks:\n- ${problems.join("\n- ")}` : `All ${checks} CRM checks passed.`);
+process.exit(problems.length ? 1 : 0);
