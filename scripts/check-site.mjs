@@ -57,6 +57,10 @@ const database = createHttpServer(async (req, res) => {
     rows.push({ email_sent: false, ...JSON.parse(body) });
     return answer(201);
   }
+  if (req.method === "GET") {
+    res.setHeader("content-range", `0-${rows.length - 1}/${rows.length}`);
+    return answer(200, rows.map((r) => ({ created_at: "2026-12-24T10:00:00Z", ...r })).reverse());
+  }
   const row = rows.find((r) => `eq.${r.reference}` === url.searchParams.get("reference"));
   if (req.method === "PATCH" && row) Object.assign(row, JSON.parse(body));
   res.writeHead(204).end();
@@ -69,8 +73,8 @@ const start = (port, env) =>
   spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(port)], { env: { ...process.env, ...env }, stdio: ["ignore", "ignore", "pipe"] });
 const mailEnv = { SMTP_HOST: "127.0.0.1", SMTP_PORT: String(SMTP_PORT), SMTP_USER: "", SMTP_PASS: "", ENQUIRY_FROM: "website@glts.com.pk", ENQUIRY_TO: "" };
 // Set here so that the real project in .env.local is never used by tests.
-const dbEnv = { SUPABASE_URL: `http://127.0.0.1:${DB_PORT}`, SUPABASE_SECRET_KEY: "test-secret" };
-const noDb = { SUPABASE_URL: "", SUPABASE_SECRET_KEY: "" };
+const dbEnv = { SUPABASE_URL: `http://127.0.0.1:${DB_PORT}`, SUPABASE_SECRET_KEY: "test-secret", ADMIN_USERNAME: "tester", ADMIN_PASSWORD: "correct horse battery" };
+const noDb = { SUPABASE_URL: "", SUPABASE_SECRET_KEY: "", ADMIN_USERNAME: "", ADMIN_PASSWORD: "" };
 const ports = only === "browser" ? [PORT] : [PORT, DOWN_PORT, SAVED_PORT];
 const servers = [start(PORT, { ...mailEnv, ...dbEnv }), ...(only === "browser" ? [] : [start(DOWN_PORT, { ...mailEnv, ...noDb, SMTP_PORT: "4399" }), start(SAVED_PORT, { ...mailEnv, ...dbEnv, SMTP_PORT: "4399" })])];
 const stop = () => { servers.forEach((s) => s.kill()); smtp.close(); database.close(); };
@@ -146,6 +150,17 @@ for (const [from, to] of [["/about", "/about"], ["/contacts.html", "/contact"]])
 check((await get("/products?q=abc")).headers.get("x-robots-tag")?.includes("noindex"), "search results are indexable");
 check((await (await get("/robots.txt")).text()).includes(`${LIVE}/sitemap.xml`), "robots.txt does not point to the sitemap");
 
+// ---------- admin without a valid session ----------
+for (const [label, headers] of [["no cookie", {}], ["a forged cookie", { cookie: `glts_admin=${Date.now() + 1e7}.${"A".repeat(43)}` }]]) {
+  const r = await get("/admin", { headers });
+  check(r.status === 307 && r.headers.get("location")?.endsWith("/admin/login"), `admin with ${label}: ${r.status}`);
+  check(!(await r.text()).includes("newest first"), `admin content shown with ${label}`);
+}
+// The data request used for in-page navigation. Next.js first redirects it to add a cache marker, so follow.
+const flight = await (await get("/admin", { headers: { rsc: "1" }, redirect: "follow" })).text();
+check(flight.includes("/admin/login") && !flight.includes("newest first"), "admin page data is not protected");
+check((await get("/admin/login")).headers.get("x-robots-tag")?.includes("noindex"), "admin login is indexable");
+
 // ---------- enquiry endpoint ----------
 let visitor = 0;
 const post = async (fields, { headers = {}, base = BASE, ip = `10.0.0.${++visitor}` } = {}) => {
@@ -197,7 +212,7 @@ else {
   // Chrome throttles background tabs, so each viewport gets its own browser.
   const launch = () => puppeteer.launch({ executablePath: chrome, headless: true, protocolTimeout: 20_000 });
   if (shots) mkdirSync(shots, { recursive: true });
-  const targets = [...pages, "/products?q=zzz-123", "/request-quote?type=parts&part=ABC-1", "/request-quote?type=project", "/nope"];
+  const targets = [...pages, "/products?q=zzz-123", "/request-quote?type=parts&part=ABC-1", "/request-quote?type=project", "/admin/login", "/nope"];
   if (process.env.CATALOG_PREVIEW === "true") targets.push("/products/york-025-52739-000-liquid-temperature-sensor", "/products?q=02552739000");
   const newPage = async (browser, width, label) => {
     const page = await browser.newPage();
@@ -250,6 +265,43 @@ else {
   await page.click("main form button:not([type])");
   await page.waitForFunction(() => document.body.innerText.includes("Your enquiry has been sent"));
   check(mails.length === before + 1 && mails.at(-1).text.includes("ABC-999"), "browser enquiry was not delivered");
+
+  // Admin: five attempts are allowed, then even the right password is refused.
+  const signIn = async (password) => {
+    await page.waitForSelector("main form button:not([disabled])");
+    await page.$eval("#username", (e) => { e.value = ""; });
+    await page.type("#username", "tester");
+    await page.type("#password", password);
+    const answer = page.waitForResponse((r) => r.request().method() === "POST");
+    await page.click("main form button");
+    await answer;
+  };
+  const alertSays = (text) => page.waitForFunction((t) => document.querySelector('main [role="alert"]')?.textContent.includes(t), {}, text);
+  await page.goto(`${BASE}/admin`, { waitUntil: "networkidle0" });
+  check(new URL(page.url()).pathname === "/admin/login", "admin did not ask for a login");
+  await signIn("wrong password");
+  await alertSays("is wrong");
+  await signIn("correct horse battery");
+  await page.waitForFunction(() => document.querySelector("h1")?.textContent === "Quote requests");
+  const [cookie] = (await page.cookies()).filter((c) => c.name === "glts_admin");
+  check(cookie?.httpOnly && cookie.secure && cookie.path === "/admin", "admin session cookie is not protected");
+  await page.click("details summary");
+  check(await page.$eval("details", (e) => e.open && e.innerText.includes("ABC-999") && e.innerText.includes("browser@example.com")), "admin does not show the saved enquiry");
+  for (const width of [320, 1440]) {
+    await page.setViewport({ width, height: 900 });
+    check(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `/admin @${width}: horizontal overflow`);
+    await page.addScriptTag({ path: axePath });
+    const found = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] })).violations.map((v) => `${v.id} (${v.nodes[0].target})`));
+    check(found.length === 0, `/admin @${width}: ${found.join("; ")}`);
+    if (shots) await page.screenshot({ path: `${shots}/${width}_admin.png` });
+  }
+  await page.click("main form button");
+  await page.waitForSelector("#password");
+  check(!(await page.cookies()).some((c) => c.name === "glts_admin"), "signing out kept the session");
+  for (let i = 0; i < 3; i++) { await signIn("wrong password"); await alertSays("is wrong"); }
+  await signIn("correct horse battery");
+  await alertSays("Too many attempts");
+  checks++;
 
   await page.goto(`${BASE}/request-quote?service=heat-exchanger-descaling`);
   check((await page.$eval("#service", (e) => e.value)) === "heat-exchanger-descaling", "service was not prefilled");

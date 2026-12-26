@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
+import { requireAdmin } from "@/lib/admin-session";
 import type { Enquiry } from "@/lib/enquiry";
 
 const TIMEOUT = 8_000;
@@ -49,4 +50,30 @@ export async function storeEnquiry({ type, fields: f, productId }: Enquiry, newR
 export async function markEmailed(reference: string) {
   const result = await connect()?.from("enquiries").update({ email_sent: true }).eq("reference", reference).abortSignal(AbortSignal.timeout(TIMEOUT));
   if (result?.error) console.error(`Enquiry ${reference} was emailed but not marked (${result.error.code || "no response"})`);
+}
+
+export const ENQUIRIES_PER_PAGE = 25;
+export type StoredEnquiry = {
+  reference: string; created_at: string; type: string; name: string; email_sent: boolean; quantity: number | null;
+} & Record<"company" | "email" | "phone" | "city" | "service" | "equipment_type" | "model" | "serial" | "part_number" | "message", string | null>;
+
+/** Admin only. Null if Supabase is not set up or does not answer. */
+export async function listEnquiries(page: number): Promise<{ items: StoredEnquiry[]; total: number } | null> {
+  await requireAdmin();
+  const db = connect();
+  if (!db) return null;
+  const from = (page - 1) * ENQUIRIES_PER_PAGE;
+  const { data, count, error } = await db
+    .from("enquiries")
+    .select("reference,created_at,type,name,company,email,phone,city,service,equipment_type,model,serial,part_number,quantity,message,email_sent", { count: "exact" })
+    .order("created_at", { ascending: false })
+    .range(from, from + ENQUIRIES_PER_PAGE - 1)
+    .abortSignal(AbortSignal.timeout(TIMEOUT))
+    .overrideTypes<StoredEnquiry[], { merge: false }>();
+  if (error?.code === "PGRST103") return { items: [], total: count ?? 0 }; // page past the end
+  if (error) {
+    console.error(`Enquiries not loaded (${error.code || "no response"})`);
+    return null;
+  }
+  return { items: data, total: count ?? data.length };
 }

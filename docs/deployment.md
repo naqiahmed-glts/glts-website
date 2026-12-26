@@ -8,13 +8,14 @@ Found on 24 December 2026: the live site is static hosting on Hostinger, and the
 2. Push the code to GitHub and import the repository in Vercel. It detects Next.js; keep the default build settings. The Node.js version comes from `package.json`.
 3. Under Settings > Environment Variables, add the variables below.
 4. Under Settings > Deployment Protection, check that preview deployments need a login.
-5. Under Firewall, add a rate limit rule: path `/api/enquiry`, method POST, counted by IP, 5 requests per 10 minutes, action 429. The limit inside the app is only a backup, because Vercel can run several copies of the function.
+5. Under Firewall, add a rate limit rule: path `/api/enquiry`, method POST, counted by IP, 5 requests per 10 minutes, action 429. Add a second one for `/admin/login`, with the same settings. The limit inside the app is only a backup, because Vercel can run several copies of the function.
 
 | Variable | Production | Preview |
 |---|---|---|
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `ENQUIRY_FROM` | Real values; mark the password as sensitive | Same, or a test mailbox |
 | `ENQUIRY_TO` | Empty, to use both GLTS addresses | A test mailbox |
 | `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY` | Real values; mark the key as sensitive | A separate test project, or leave empty |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | Real values, password of 12 characters or more; mark it as sensitive | Different values, or leave empty |
 | `CATALOG_PREVIEW` | Do not set | `true` to review draft parts |
 
 Before the first deployment, run `supabase/enquiries.sql` once in the Supabase SQL Editor. Each enquiry is saved in the `enquiries` table, then emailed. If the email fails, the visitor still sees success because the enquiry is saved, so check now and then for rows where `email_sent` is false.

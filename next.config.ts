@@ -39,6 +39,7 @@ const nextConfig: NextConfig = {
       has: [{ type: "host", value: ".*\\.vercel\\.app" }],
       headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
     },
+    { source: "/admin/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
     // Search and filter results are not landing pages.
     ...["q", "brand", "category", "series", "availability"].map((key) => ({
       source: "/products",
