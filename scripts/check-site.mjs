@@ -3,14 +3,15 @@
 // Add `-- http` or `-- browser` to run one half; the halves use different ports and can run together.
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync } from "node:fs";
-import { get as httpGet } from "node:http";
+import { createServer as createHttpServer, get as httpGet } from "node:http";
 import { createServer } from "node:net";
 import { createRequire } from "node:module";
 
 const only = process.argv[2];
 const offset = only === "browser" ? 50 : 0;
 const PORT = 4310 + offset;
-const DOWN_PORT = 4311 + offset; // second copy with broken mail settings
+const DOWN_PORT = 4311 + offset; // copy with broken mail and no database
+const SAVED_PORT = 4312 + offset; // copy with broken mail and a working database
 const SMTP_PORT = 4325 + offset;
 const BASE = `http://localhost:${PORT}`;
 const LIVE = "https://glts.com.pk";
@@ -42,13 +43,37 @@ const smtp = createServer((socket) => {
 });
 await new Promise((r) => smtp.listen(SMTP_PORT, "127.0.0.1", r));
 
+// ---------- throwaway Supabase ----------
+const rows = [];
+let clash = false; // answer the next insert as a duplicate reference
+const database = createHttpServer(async (req, res) => {
+  let body = "";
+  for await (const chunk of req) body += chunk;
+  const answer = (status, json) => { res.writeHead(status, { "content-type": "application/json" }); res.end(json && JSON.stringify(json)); };
+  const url = new URL(req.url, "http://localhost");
+  if (url.pathname !== "/rest/v1/enquiries" || req.headers.apikey !== "test-secret") return answer(401, { code: "401", message: "bad request" });
+  if (req.method === "POST") {
+    if (clash) { clash = false; return answer(409, { code: "23505", message: "duplicate" }); }
+    rows.push({ email_sent: false, ...JSON.parse(body) });
+    return answer(201);
+  }
+  const row = rows.find((r) => `eq.${r.reference}` === url.searchParams.get("reference"));
+  if (req.method === "PATCH" && row) Object.assign(row, JSON.parse(body));
+  res.writeHead(204).end();
+});
+const DB_PORT = 4326 + offset;
+await new Promise((r) => database.listen(DB_PORT, "127.0.0.1", r));
+
 // ---------- site ----------
 const start = (port, env) =>
   spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(port)], { env: { ...process.env, ...env }, stdio: ["ignore", "ignore", "pipe"] });
 const mailEnv = { SMTP_HOST: "127.0.0.1", SMTP_PORT: String(SMTP_PORT), SMTP_USER: "", SMTP_PASS: "", ENQUIRY_FROM: "website@glts.com.pk", ENQUIRY_TO: "" };
-const ports = only === "browser" ? [PORT] : [PORT, DOWN_PORT];
-const servers = [start(PORT, mailEnv), ...(only === "browser" ? [] : [start(DOWN_PORT, { ...mailEnv, SMTP_PORT: "4399" })])];
-const stop = () => { servers.forEach((s) => s.kill()); smtp.close(); };
+// Set here so that the real project in .env.local is never used by tests.
+const dbEnv = { SUPABASE_URL: `http://127.0.0.1:${DB_PORT}`, SUPABASE_SECRET_KEY: "test-secret" };
+const noDb = { SUPABASE_URL: "", SUPABASE_SECRET_KEY: "" };
+const ports = only === "browser" ? [PORT] : [PORT, DOWN_PORT, SAVED_PORT];
+const servers = [start(PORT, { ...mailEnv, ...dbEnv }), ...(only === "browser" ? [] : [start(DOWN_PORT, { ...mailEnv, ...noDb, SMTP_PORT: "4399" }), start(SAVED_PORT, { ...mailEnv, ...dbEnv, SMTP_PORT: "4399" })])];
+const stop = () => { servers.forEach((s) => s.kill()); smtp.close(); database.close(); };
 process.on("exit", () => servers.forEach((s) => s.kill()));
 for (const port of ports) {
   for (let i = 0; ; i++) {
@@ -134,15 +159,18 @@ check(mails[0]?.rcpt.join() === "info@glts.com.pk,naqi.ahmed@glts.com.pk", `reci
 check(/^Reply-To: test@example\.com$/m.test(mails[0]?.text ?? ""), "Reply-To is not the visitor");
 check(/^From: .*<website@glts\.com\.pk>$/m.test(mails[0]?.text ?? ""), "From is not the site address");
 check(mails[0]?.text.includes(sent.body.reference), "reference missing from the email");
+check(rows.length === 1 && rows[0].reference === sent.body.reference && rows[0].city === "Karachi" && rows[0].email_sent === true, `service enquiry not saved correctly: ${JSON.stringify(rows)}`);
+clash = true;
 const parts = await post({ type: "parts", name: "Test", phone: "021 1234567", partNumber: "ABC-1", quantity: "2" });
 check(parts.status === 200 && mails[1]?.text.includes("ABC-1"), `parts enquiry: ${parts.status}`);
 check((await post({ type: "parts", name: "Test", phone: "021 1234567", partNumber: "X", productId: "fake", quantity: "2" })).status === 422, "unknown product ID accepted");
+check(rows.length === 2 && rows[1].quantity === 2 && rows[1].reference === parts.body.reference, "duplicate reference was not retried");
 const invalid = await post({ type: "service" });
 check(invalid.status === 422 && invalid.body.errors.name, "missing fields accepted");
 check((await post({ ...service, contact_url: "http://spam" })).status === 400, "honeypot ignored");
 check((await post(service, { headers: { Origin: "https://evil.example" } })).status === 403, "other origin accepted");
 check((await post({ ...service, message: "x".repeat(40_000) })).status === 413, "oversized body accepted");
-check(mails.length === 2, "a rejected enquiry was emailed");
+check(mails.length === 2 && rows.length === 2, "a rejected enquiry was emailed or saved");
 const noScript = await post(service, { headers: { Accept: "text/html" } });
 check(noScript.status === 303 && noScript.location.endsWith("result=sent"), `no-JavaScript post: ${noScript.status} ${noScript.location}`);
 const codes = [];
@@ -150,6 +178,12 @@ for (let i = 0; i < 6; i++) codes.push((await post({ type: "service" }, { ip: "1
 check(codes.slice(0, 5).every((c) => c === 422) && codes[5] === 429, `rate limit: ${codes}`);
 const down = await post(service, { base: `http://localhost:${DOWN_PORT}` });
 check(down.status === 502 && down.body.ok === false, `mail failure reported as ${down.status}`);
+const savedOnly = await post(service, { base: `http://localhost:${SAVED_PORT}` });
+check(savedOnly.status === 200 && rows.at(-1).reference === savedOnly.body.reference && rows.at(-1).email_sent === false, `saved without email: ${savedOnly.status}`);
+await new Promise((r) => { database.close(r); database.closeAllConnections(); });
+const mailOnly = await post(service);
+check(mailOnly.status === 200 && mails.at(-1).text.includes(mailOnly.body.reference), `database down, email up: ${mailOnly.status}`);
+check((await post(service, { base: `http://localhost:${SAVED_PORT}` })).status === 502, "loss of both database and email reported as success");
 
 }
 

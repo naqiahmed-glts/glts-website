@@ -3,6 +3,7 @@ import { business, SITE_URL } from "@/content/business";
 import { getService, services } from "@/content/services";
 import { getProductById } from "@/lib/catalog";
 import { createLimiter, enquiryEmail, parseEnquiry } from "@/lib/enquiry";
+import { markEmailed, storeEnquiry } from "@/lib/enquiry-store";
 import { MailNotConfigured, sendEnquiry } from "@/lib/mail";
 
 // Leaves room for a slow mail server; see the timeouts in lib/mail.ts.
@@ -87,16 +88,28 @@ export async function POST(request: Request) {
 
   if (!overall("all")) return reply(429, { ok: false, message: `The form is busy right now. ${contactInstead}` });
 
-  const reference = `GLTS-${randomInt(100_000, 1_000_000)}`;
+  const newReference = () => `GLTS-${randomInt(100_000, 1_000_000)}`;
+  // Save first, so the enquiry survives a mail failure. Either copy is enough to count as received.
+  let stored: string | false = false;
+  try {
+    stored = await storeEnquiry(enquiry, newReference);
+  } catch (error) {
+    console.error("Enquiry not saved:", error instanceof Error ? error.message : "unknown error");
+  }
+
+  const reference = stored || newReference();
   try {
     await sendEnquiry({
       ...enquiryEmail(enquiry, reference, { serviceName: getService(enquiry.fields.service)?.name, product }),
       replyTo: enquiry.fields.email || undefined,
     });
+    if (stored) await markEmailed(stored);
   } catch (error) {
     // Log the cause without the visitor's details.
-    console.error("Enquiry not delivered:", error instanceof Error ? error.message : "unknown error");
-    return reply(error instanceof MailNotConfigured ? 503 : 502, { ok: false, message: `Your enquiry was not sent because of a problem on our side. ${contactInstead}` });
+    console.error(`Enquiry not emailed${stored ? `, but saved as ${stored}` : ""}:`, error instanceof Error ? error.message : "unknown error");
+    if (!stored) {
+      return reply(error instanceof MailNotConfigured ? 503 : 502, { ok: false, message: `Your enquiry was not sent because of a problem on our side. ${contactInstead}` });
+    }
   }
   return reply(200, { ok: true, message: "Your enquiry has been sent.", reference });
 }

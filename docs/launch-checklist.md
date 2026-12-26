@@ -25,6 +25,8 @@
 - [ ] Vercel plan allows commercial use (Pro)
 - [ ] Vercel Firewall rate limit set on `/api/enquiry`
 - [ ] Real enquiry emails received in both mailboxes
+- [ ] Enquiries appear in the Supabase `enquiries` table with `email_sent` true
+- [ ] Someone at GLTS checks for rows where `email_sent` is false
 - [ ] SPF, DKIM and DMARC pass
 - [ ] A test message to the WhatsApp link reaches GLTS
 - [ ] Redirects tested on the live domain

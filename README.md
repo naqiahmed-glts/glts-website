@@ -1,7 +1,7 @@
 # GLTS website
 
 Website for Green Leaf Technical Services: Next.js (App Router), TypeScript and Tailwind CSS.
-Pages are prerendered. Only the quote page and the enquiry endpoint run on request. There is no database.
+Pages are prerendered. Only the quote page and the enquiry endpoint run on request. Quote requests are saved in Supabase and emailed.
 
 ## Run it
 
