@@ -11,21 +11,30 @@ export function JsonLd({ graph }: { graph: object[] }) {
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: json }} />;
 }
 
+type Picture = { src: StaticImageData; alt: string };
+
+/** Fills the first screen under the header, with the words at the bottom on phones and to the left on desktops. */
+export const heroText = "flex min-h-[calc(100svh-4.5rem)] flex-col justify-end pt-48 lg:justify-center lg:pt-14";
+
+/** The tinted picture behind `heroText`. It covers its parent, so on tall phones it is wider than the screen. */
+export function HeroPicture({ src, alt }: Picture) {
+  return (
+    <>
+      <Image src={src} alt={alt} fill preload sizes="max(100vw, 178vh)" className="object-cover" />
+      <div aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-navy-deep from-45% via-navy-deep/80 via-70% to-navy-deep/30 md:from-30% md:via-50% lg:bg-linear-to-r lg:from-navy-deep/95 lg:from-15% lg:via-navy-deep/80 lg:via-50% lg:to-navy-deep/35" />
+    </>
+  );
+}
+
 /** Page opening with breadcrumb; the last crumb is the current page. `model` shows the chiller, optionally lighting one part; `image` fills the first screen behind the title. */
-export function PageHeader({ crumbs, title, lead, model, image, children }: { crumbs: Crumb[]; title: string; lead?: string; model?: { focus?: ChillerPart }; image?: { src: StaticImageData; alt: string }; children?: React.ReactNode }) {
+export function PageHeader({ crumbs, title, lead, model, image, children }: { crumbs: Crumb[]; title: string; lead?: string; model?: { focus?: ChillerPart }; image?: Picture; children?: React.ReactNode }) {
   const trail = [{ name: "Home", path: "/" }, ...crumbs];
   return (
     <div className="relative overflow-hidden border-b border-navy-line bg-navy">
       <JsonLd graph={[breadcrumbSchema(trail)]} />
-      {image && (
-        <>
-          {/* The picture keeps its shape and covers the area, so on tall phones it is wider than the screen. */}
-          <Image src={image.src} alt={image.alt} fill preload sizes="max(100vw, 178vh)" className="object-cover" />
-          <div aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-navy-deep from-45% via-navy-deep/80 via-70% to-navy-deep/30 md:from-30% md:via-50% lg:bg-linear-to-r lg:from-navy-deep/95 lg:from-15% lg:via-navy-deep/80 lg:via-50% lg:to-navy-deep/35" />
-        </>
-      )}
+      {image && <HeroPicture {...image} />}
       {!model && !image && <div aria-hidden="true" className="tube-sheet absolute inset-y-0 right-0 hidden w-1/2 lg:block" />}
-      <div className={`wrap relative pb-14 md:pb-20 ${model ? "lg:min-h-[36rem]" : ""} ${image ? "flex min-h-[calc(100svh-4.5rem)] flex-col justify-end pt-48 lg:justify-center lg:pt-14" : "pt-6"}`}>
+      <div className={`wrap relative pb-14 md:pb-20 ${model ? "lg:min-h-[36rem]" : ""} ${image ? heroText : "pt-6"}`}>
         <nav aria-label="Breadcrumb">
           <ol className="flex flex-wrap items-center gap-x-2 text-[0.9375rem] text-pale">
             {trail.map((c, i) => (

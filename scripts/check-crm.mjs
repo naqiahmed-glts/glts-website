@@ -70,6 +70,8 @@ check(sql("-c", "select has_function_privilege('anon', 'public.account_balances(
 // ---------- browser ----------
 const browser = await puppeteer.launch({ executablePath: chrome, headless: true, protocolTimeout: 20_000 });
 const page = await browser.newPage();
+// Not "networkidle": on repeat visits Chrome may never report Next.js's finished prefetches as finished.
+const visit = async (url) => { await page.goto(url, { waitUntil: "load" }); await new Promise((r) => setTimeout(r, 500)); };
 page.setDefaultTimeout(10_000);
 await page.setViewport({ width: 1440, height: 900 });
 page.on("pageerror", (e) => problems.push(`${page.url()} script error: ${e.message}`));

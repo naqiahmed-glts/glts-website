@@ -4,11 +4,12 @@ import { CategoryCells } from "@/components/category-cells";
 import { ChillerModel } from "@/components/chiller-model";
 import { Icon } from "@/components/icons";
 import { LogoBand } from "@/components/logo-band";
-import { EnquiryBand, JsonLd, PartSearch, Steps } from "@/components/ui";
+import { EnquiryBand, HeroPicture, heroText, JsonLd, PartSearch, Steps } from "@/components/ui";
 import { business, processSteps } from "@/content/business";
 import { clients, sectors } from "@/content/clients";
 import { services } from "@/content/services";
 import { absolute, BUSINESS_ID, businessSchema, pageMeta } from "@/lib/seo";
+import rooftop from "../../../public/images/company/rooftop-hvac.jpg";
 import workshop from "../../../public/images/company/glts-workshop.png";
 
 export const metadata = pageMeta({
@@ -31,17 +32,25 @@ export default function Home() {
     <>
       <JsonLd graph={[businessSchema, { "@type": "WebSite", "@id": absolute("/#website"), url: absolute("/"), name: business.name, inLanguage: "en-PK", publisher: { "@id": BUSINESS_ID } }]} />
 
-      <section data-chiller className="relative overflow-hidden border-b border-navy-line bg-navy">
-        <div className="wrap grid gap-10 py-12 md:py-16 lg:min-h-[44rem] lg:grid-cols-[1fr_1.05fr] lg:items-center lg:gap-10">
+      <section className="relative overflow-hidden border-b border-navy-line bg-navy">
+        <HeroPicture src={rooftop} alt="Rooftop condensing units, ducting and an air handling unit under a blue sky" />
+        <div className={`wrap relative pb-14 md:pb-20 ${heroText}`}>
+          <h1 className="max-w-3xl">Industrial HVAC &amp; Chiller Solutions in Pakistan</h1>
+          <p className="mt-6 max-w-xl text-lg text-pale">
+            Repair, maintenance, overhaul and technical parts sourcing for commercial and industrial cooling, from our base in Karachi.
+          </p>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <Link href="/request-quote" className="btn btn-primary">Request a Quote</Link>
+            <Link href="/products" className="btn btn-outline">Browse Parts</Link>
+          </div>
+        </div>
+      </section>
+
+      <section data-chiller className="section overflow-hidden border-b border-navy-line bg-navy">
+        <div className="wrap grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:items-center lg:gap-16">
           <div>
-            <h1>Industrial HVAC &amp; Chiller Solutions in Pakistan</h1>
-            <p className="mt-6 max-w-lg text-lg text-pale">
-              Repair, maintenance, overhaul and technical parts sourcing for commercial and industrial cooling, from our base in Karachi.
-            </p>
-            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-              <Link href="/request-quote" className="btn btn-primary">Request a Quote</Link>
-              <Link href="/products" className="btn btn-outline">Browse Parts</Link>
-            </div>
+            <h2>What we do on a chiller</h2>
+            <p className="mt-5 max-w-lg text-lg text-pale">Choose a component to see the work we do on it.</p>
           </div>
           <nav aria-label="Services by chiller component" className="relative">
             <ChillerModel className="absolute inset-0 size-full" />

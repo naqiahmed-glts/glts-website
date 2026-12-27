@@ -222,6 +222,8 @@ else {
   if (process.env.CATALOG_PREVIEW === "true") targets.push("/products/york-025-52739-000-liquid-temperature-sensor", "/products?q=02552739000");
   const newPage = async (browser, width, label) => {
     const page = await browser.newPage();
+    // Not "networkidle": on repeat visits Chrome may never report Next.js's finished prefetches as finished.
+    const visit = async (url) => { await page.goto(url, { waitUntil: "load" }); await new Promise((r) => setTimeout(r, 500)); };
     await page.setViewport({ width, height: width < 700 ? 800 : 900 });
     page.on("pageerror", (e) => problems.push(`${label()} script error: ${e.message}`));
     page.on("console", (m) => { if (m.type() === "error" && !/404|422/.test(m.text())) problems.push(`${label()} console: ${m.text()}`); });
@@ -254,7 +256,7 @@ else {
 
   const browser = await launch();
   const page = await newPage(browser, 1440, () => "interaction");
-  await page.goto(`${BASE}/`, { waitUntil: "networkidle0" });
+  await visit(`${BASE}/`);
   await page.click('[aria-controls="services-menu"]');
   check(await page.$eval("#services-menu", (e) => !e.hidden && e.querySelectorAll("a").length === 6), "services menu did not open");
   await page.keyboard.press("Escape");
@@ -287,13 +289,13 @@ else {
     await answer;
   };
   const alertSays = (text) => page.waitForFunction((t) => document.querySelector('main [role="alert"]')?.textContent.includes(t), {}, text);
-  await page.goto(`${BASE}/admin`, { waitUntil: "networkidle0" });
+  await visit(`${BASE}/admin`);
   check(new URL(page.url()).pathname === "/admin/login", "admin did not ask for a login");
   await signIn("wrong password");
   await alertSays("is wrong");
   await signIn("correct horse battery");
   await page.waitForFunction(() => document.querySelector("h1")?.textContent === "Overview");
-  await page.goto(`${BASE}/admin/requests`, { waitUntil: "networkidle0" });
+  await visit(`${BASE}/admin/requests`);
   const [cookie] = (await page.cookies()).filter((c) => c.name === "glts_admin");
   check(cookie?.httpOnly && cookie.secure && cookie.path === "/admin", "admin session cookie is not protected");
   await page.click("details summary");
@@ -315,7 +317,7 @@ else {
   checks++;
 
   // Solar page: the diagram, the size estimate and the way to the form
-  await page.goto(`${BASE}/`, { waitUntil: "networkidle0" });
+  await visit(`${BASE}/`);
   const brand = () => page.$eval("header a", (e) => `${e.innerText} ${e.querySelector("img").src}`);
   check(/Technical Services[^]*glts-logo/.test(await brand()), "home does not show the GLTS logo");
   check((await page.$$('a[href*="facebook.com"], a[href*="instagram.com"]')).length === 0, "home links the solar social pages");
@@ -366,7 +368,7 @@ else {
   await page.goto(`${BASE}/request-quote?service=heat-exchanger-descaling`);
   check((await page.$eval("#service", (e) => e.value)) === "heat-exchanger-descaling", "service was not prefilled");
   await page.setViewport({ width: 390, height: 800 });
-  await page.goto(`${BASE}/`, { waitUntil: "networkidle0" });
+  await visit(`${BASE}/`);
   await page.click('[aria-controls="mobile-menu"]');
   if (shots) await page.screenshot({ path: `${shots}/menu.png` });
   await page.evaluate(() => document.querySelector('#mobile-menu a[href="/services/hvac-mep-projects"]').click());
