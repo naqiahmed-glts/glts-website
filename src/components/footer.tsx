@@ -2,6 +2,7 @@ import Link from "next/link";
 import { business } from "@/content/business";
 import { categories } from "@/content/categories";
 import { services } from "@/content/services";
+import { solar } from "@/content/solar";
 import { Icon } from "./icons";
 
 const company = [
@@ -60,7 +61,7 @@ export function Footer() {
             </a>
           </address>
         </div>
-        <Column title="Services" links={services.map((s) => [`/services/${s.slug}`, s.name])} />
+        <Column title="Services" links={[...services.map((s) => [`/services/${s.slug}`, s.name]), [solar.path, solar.name]]} />
         <Column title="Parts catalog" links={[["/products", "Search all parts"], ...categories.map((c) => [`/products/category/${c.slug}`, c.name])]} />
         <Column title="Company" links={company} />
       </div>

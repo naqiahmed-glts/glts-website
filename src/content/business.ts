@@ -2,7 +2,7 @@
 export const SITE_URL = "https://glts.com.pk";
 
 /** Update when page copy changes; used for sitemap lastmod. */
-export const CONTENT_UPDATED = "2026-12-24";
+export const CONTENT_UPDATED = "2026-12-27";
 
 export const business = {
   name: "Green Leaf Technical Services",

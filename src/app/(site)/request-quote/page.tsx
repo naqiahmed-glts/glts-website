@@ -2,7 +2,7 @@ import Link from "next/link";
 import { EnquiryForm } from "@/components/enquiry-form";
 import { PageHeader } from "@/components/ui";
 import { business } from "@/content/business";
-import { getService, services } from "@/content/services";
+import { enquiryServices, getEnquiryService } from "@/content/services";
 import { getProductById } from "@/lib/catalog";
 import { clean, isEnquiryType } from "@/lib/enquiry";
 import { pageMeta } from "@/lib/seo";
@@ -50,8 +50,8 @@ export default async function RequestQuotePage({ searchParams }: PageProps<"/req
             </nav>
             <EnquiryForm
               type={type}
-              services={services.map(({ slug, name }) => ({ slug, name }))}
-              service={getService(one("service"))?.slug}
+              services={enquiryServices}
+              service={getEnquiryService(one("service"))?.slug}
               part={one("part").slice(0, 80)}
               product={product && { id: product.id, name: product.name, partNumber: product.partNumber || product.name }}
               phone={business.phoneDisplay}

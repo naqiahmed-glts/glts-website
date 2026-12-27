@@ -11,11 +11,14 @@
 - [ ] **Models:** exact names for Carrier 19XR / XV, 30 GTN, GX, HXC, XW and York YCAL, YCWL, YVAA, YCIV, YK.
 - [ ] **MEP scope:** commissioning, electrical and plumbing responsibilities.
 - [ ] **Parts:** verified part data and photos. The York 025-52739-000 record is an unpublished draft.
+- [ ] **Solar scope:** confirm that GLTS offers everything listed on `/solar-services` (homes, businesses, tube wells, street lights, batteries, net billing paperwork, maintenance), and any licence or registration it needs or can name.
+- [ ] **Solar photos:** real photos of GLTS solar work. None are shown until then.
 - [ ] **Projects:** approved case studies, if any.
 
 ## Needs review by GLTS
 
 - [ ] Service pages and FAQs, by a technical person
+- [ ] Solar page: the size estimate (4 units a day per kW, 580 W panels) and the net billing answer, against current NEPRA rules
 - [ ] The four articles, by a technical person
 - [ ] About page, including the "more than 20 years" statement
 - [ ] Privacy and terms pages, including how long enquiries are kept

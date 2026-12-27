@@ -280,6 +280,17 @@
   }
 }
 
+/* Power moving along a line in the solar diagram. */
+.flow {
+  stroke-dasharray: 9 6;
+  animation: flow 0.9s linear infinite;
+}
+@keyframes flow {
+  to {
+    stroke-dashoffset: -15;
+  }
+}
+
 @keyframes pipe {
   to {
     background-position-x: 16px;

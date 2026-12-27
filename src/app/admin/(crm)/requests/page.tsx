@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon } from "@/components/icons";
-import { getService } from "@/content/services";
+import { getEnquiryService } from "@/content/services";
 import { requireAdmin } from "@/lib/admin-session";
 import { ENQUIRIES_PER_PAGE, listEnquiries, type StoredEnquiry } from "@/lib/enquiry-store";
 
@@ -16,7 +16,7 @@ function Enquiry({ e }: { e: StoredEnquiry }) {
     ["Phone", e.phone && <a href={`tel:${e.phone.replace(/[^+\d]/g, "")}`} className="link">{e.phone}</a>],
     ["Company", e.company],
     ["City or site", e.city],
-    ["Service", e.service && (getService(e.service)?.name ?? e.service)],
+    ["Service", e.service && (getEnquiryService(e.service)?.name ?? e.service)],
     ["Part number", e.part_number],
     ["Quantity", e.quantity],
     ["Equipment", e.equipment_type],

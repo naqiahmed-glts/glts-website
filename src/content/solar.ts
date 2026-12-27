@@ -1,0 +1,75 @@
+/** Everything the solar page says. GLTS must confirm the scope; see docs/launch-checklist.md. */
+export const solar = {
+  slug: "solar-services",
+  path: "/solar-services",
+  name: "GreenLeaf Solar Services",
+  metaTitle: "GreenLeaf Solar Services Karachi | GLTS",
+  metaDescription: "Solar power for homes, businesses and farms from GLTS in Karachi. Compare on-grid, hybrid and off-grid systems, estimate a size and request a site survey.",
+  lead: "Solar systems for homes, businesses and farms, from the first site survey to installation and maintenance.",
+  places: [
+    { title: "Homes", text: "Rooftop systems planned around your bill, your roof and how much load-shedding you get." },
+    { title: "Shops, offices and factories", text: "Daytime loads such as cooling, motors and lighting suit solar well. We look at your load pattern before suggesting a size." },
+    { title: "Farms and tube wells", text: "Solar pumping for water supply and irrigation, sized from the pump, the depth and the water you need each day." },
+    { title: "Street and area lighting", text: "Solar lights for roads, yards, parking and boundary walls, with no cable to lay between poles." },
+  ],
+  work: [
+    { title: "Site survey and design", text: "We check the roof, shading, wiring and your electricity bills, then propose a system with its main components listed." },
+    { title: "Supply and installation", text: "Mounting structure, panels, inverter, protection, earthing and cabling, installed and tested as one job." },
+    { title: "Batteries and hybrid upgrades", text: "Backup added to a new system, or to an existing one if its inverter and wiring allow it." },
+    { title: "Net billing paperwork", text: "Help with preparing the application to your electricity company, so that you can sell surplus units." },
+    { title: "Checking a weak system", text: "If your plant makes less than it used to, we look for shading, dirt, wiring faults and wrong settings before anyone suggests new parts." },
+    { title: "Cleaning and maintenance", text: "Panel cleaning, tightening of connections, and inverter and earthing checks, on a schedule that suits the site." },
+  ],
+  steps: [
+    { title: "Send your details", text: "Share a recent electricity bill, your location and what you want to run." },
+    { title: "Site survey", text: "We look at the roof or ground, the shading and your main electrical panel." },
+    { title: "Design and quotation", text: "You receive the system size, the components and the price in writing." },
+    { title: "Installation and handover", text: "We install and test the system, then show you how to read it and look after it." },
+  ],
+  tellUs: ["A recent electricity bill, or your monthly units", "City and type of building", "Roof type and rough open area", "What must keep running during load-shedding"],
+  faqs: [
+    { q: "On-grid, hybrid or off-grid: which one do I need?", a: "On-grid has no batteries and suits places with a steady supply and most use in the daytime. Hybrid adds batteries, so chosen circuits keep running during load-shedding. Off-grid is for places with no grid connection. We suggest one after looking at your load and supply." },
+    { q: "Will solar work during load-shedding?", a: "A standard on-grid system switches off when the grid does, to protect people working on the lines. To keep running you need a hybrid or off-grid system with batteries sized for the load." },
+    { q: "Is net metering still available?", a: "For new connections, NEPRA’s 2026 Prosumer Regulations replaced net metering with net billing. The units you buy and the units you sell are priced separately, so using your own solar power during the day matters more than before. The rules and rates can change, so check the current position with your electricity company before you decide." },
+    { q: "How much roof space do I need?", a: "As a rough guide, each kilowatt needs about two modern panels, or around 50 square feet of panel, plus space to walk and to avoid shading. The survey gives the real figure." },
+    { q: "How should the panels be looked after?", a: "Dust is the usual cause of lost output in Karachi, so regular cleaning helps. Connections, earthing and inverter alarms should also be checked from time to time." },
+  ],
+};
+
+/** How each system behaves. Links name the lines that light up in the diagram. */
+export type Link = "solar" | "home" | "charge" | "discharge" | "import" | "export";
+export const systems = {
+  hybrid: { label: "Hybrid", about: "Solar, batteries and the grid together." },
+  ongrid: { label: "On-grid", about: "Solar and the grid, without batteries." },
+  offgrid: { label: "Off-grid", about: "Solar and batteries, with no grid connection." },
+} as const;
+export const moments = { day: "Daytime", night: "Night", outage: "Load-shedding" } as const;
+export type System = keyof typeof systems;
+export type Moment = keyof typeof moments;
+
+export const behaviour: Record<System, Record<Moment, { on: Link[]; text: string }>> = {
+  hybrid: {
+    day: { on: ["solar", "home", "charge", "export"], text: "Panels run the building first, then charge the batteries. What is left can go to the grid." },
+    night: { on: ["discharge", "home", "import"], text: "The batteries supply the building until they reach their set limit. The grid covers the rest." },
+    outage: { on: ["solar", "discharge", "home"], text: "The system separates from the grid. Panels, when there is sun, and batteries keep the chosen circuits running." },
+  },
+  ongrid: {
+    day: { on: ["solar", "home", "export"], text: "Panels run the building first. Surplus goes to the grid." },
+    night: { on: ["import", "home"], text: "All power comes from the grid, as it does today." },
+    outage: { on: [], text: "The inverter switches off, even in full sun, to protect people working on the lines. The building has no power." },
+  },
+  offgrid: {
+    day: { on: ["solar", "home", "charge"], text: "Panels run the building and charge the batteries for the night." },
+    night: { on: ["discharge", "home"], text: "The batteries carry the whole load, so they must be sized for it." },
+    outage: { on: ["solar", "discharge", "home"], text: "Nothing changes, because the system does not use the grid." },
+  },
+};
+
+/** Planning figures for the size estimate. They are shown to the visitor. */
+export const PLAN = { unitsPerKwDay: 4, panelWatts: 580, panelSqFt: 28 };
+
+export function estimate(unitsPerMonth: number) {
+  const kw = unitsPerMonth / (PLAN.unitsPerKwDay * 30);
+  const panels = Math.max(1, Math.ceil((kw * 1000) / PLAN.panelWatts));
+  return { kw: Math.max(0.5, Math.ceil(kw * 2) / 2), panels, area: Math.ceil((panels * PLAN.panelSqFt) / 10) * 10 };
+}

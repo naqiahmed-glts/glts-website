@@ -180,6 +180,7 @@ check(/^Reply-To: test@example\.com$/m.test(mails[0]?.text ?? ""), "Reply-To is 
 check(/^From: .*<website@glts\.com\.pk>$/m.test(mails[0]?.text ?? ""), "From is not the site address");
 check(mails[0]?.text.includes(sent.body.reference), "reference missing from the email");
 check(rows.length === 1 && rows[0].reference === sent.body.reference && rows[0].city === "Karachi" && rows[0].email_sent === true, `service enquiry not saved correctly: ${JSON.stringify(rows)}`);
+check((await post({ ...service, service: "solar-services" }, { base: `http://localhost:${SAVED_PORT}` })).status === 200 && rows.pop().service === "solar-services", "solar enquiry was not saved");
 clash = true;
 const parts = await post({ type: "parts", name: "Test", phone: "021 1234567", partNumber: "ABC-1", quantity: "2" });
 check(parts.status === 200 && mails[1]?.text.includes("ABC-1"), `parts enquiry: ${parts.status}`);
@@ -226,7 +227,7 @@ else {
     page.on("console", (m) => { if (m.type() === "error" && !/404|422/.test(m.text())) problems.push(`${label()} console: ${m.text()}`); });
     return page;
   };
-  await Promise.all([320, 768, 1024, 1440].map(async (width) => {
+  await Promise.all([320, 768, 1024, 1280, 1440].map(async (width) => {
     let path = "";
     const browser = await launch();
     const page = await newPage(browser, width, () => `${path} @${width}`);
@@ -234,6 +235,10 @@ else {
       await page.goto(BASE + path, { waitUntil: "load" });
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       check(wide <= 0, `${path} @${width}: ${wide}px horizontal overflow`);
+      if (path === pages[0]) {
+        const wrapped = await page.$$eval("header a", (a) => a.filter((x) => x.innerText && !x.querySelector("img") && x.offsetParent && (() => { const r = document.createRange(); r.selectNodeContents(x); return r.getBoundingClientRect().height > 30; })()).map((x) => x.innerText));
+        check(wrapped.length === 0, `header @${width}: wraps at ${wrapped}`);
+      }
       if (width === 320 || width === 1440) {
         await page.addScriptTag({ path: axePath });
         const violations = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] })).violations.map((v) => `${v.id} (${v.nodes[0].target})`));
@@ -308,6 +313,21 @@ else {
   await signIn("correct horse battery");
   await alertSays("Too many attempts");
   checks++;
+
+  // Solar page: the diagram, the size estimate and the way to the form
+  await page.goto(`${BASE}/`, { waitUntil: "networkidle0" });
+  await page.evaluate(() => document.querySelector('header nav a[href="/solar-services"]').click());
+  await page.waitForFunction(() => document.querySelector("h1")?.textContent === "GreenLeaf Solar Services");
+  await page.click('input[name="system"][value="ongrid"]');
+  await page.click('input[name="moment"][value="outage"]');
+  check((await page.$eval("main", (e) => e.innerText)).includes("The inverter switches off, even in full sun") && (await page.$$("svg .flow")).length === 0, "solar diagram does not follow the choices");
+  await page.$eval("#solar-units", (e) => e.select());
+  await page.type("#solar-units", "1,200");
+  check((await page.$eval("main", (e) => e.innerText)).includes("About 10 kW"), "solar size estimate is wrong");
+  await page.type("#solar-units", "x");
+  check((await page.$eval("#solar-units-error", (e) => e.textContent)).startsWith("Enter a number"), "solar estimate accepts text");
+  await page.goto(`${BASE}/request-quote?service=solar-services`);
+  check((await page.$eval("#service", (e) => e.value)) === "solar-services", "solar was not chosen in the quote form");
 
   await page.goto(`${BASE}/request-quote?service=heat-exchanger-descaling`);
   check((await page.$eval("#service", (e) => e.value)) === "heat-exchanger-descaling", "service was not prefilled");

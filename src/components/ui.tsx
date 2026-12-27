@@ -10,13 +10,13 @@ export function JsonLd({ graph }: { graph: object[] }) {
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: json }} />;
 }
 
-/** Page opening with breadcrumb; the last crumb is the current page. `model` shows the chiller, optionally lighting one part. */
-export function PageHeader({ crumbs, title, lead, model, children }: { crumbs: Crumb[]; title: string; lead?: string; model?: { focus?: ChillerPart }; children?: React.ReactNode }) {
+/** Page opening with breadcrumb; the last crumb is the current page. `model` shows the chiller, optionally lighting one part; `aside` puts something else beside the title. */
+export function PageHeader({ crumbs, title, lead, model, aside, children }: { crumbs: Crumb[]; title: string; lead?: string; model?: { focus?: ChillerPart }; aside?: React.ReactNode; children?: React.ReactNode }) {
   const trail = [{ name: "Home", path: "/" }, ...crumbs];
   return (
     <div className="relative overflow-hidden border-b border-navy-line bg-navy">
       <JsonLd graph={[breadcrumbSchema(trail)]} />
-      {!model && <div aria-hidden="true" className="tube-sheet absolute inset-y-0 right-0 hidden w-1/2 lg:block" />}
+      {!model && !aside && <div aria-hidden="true" className="tube-sheet absolute inset-y-0 right-0 hidden w-1/2 lg:block" />}
       <div className={`wrap relative pt-6 pb-14 md:pb-20 ${model ? "lg:min-h-[36rem]" : ""}`}>
         <nav aria-label="Breadcrumb">
           <ol className="flex flex-wrap items-center gap-x-2 text-[0.9375rem] text-pale">
@@ -32,9 +32,14 @@ export function PageHeader({ crumbs, title, lead, model, children }: { crumbs: C
             ))}
           </ol>
         </nav>
-        <h1 className={`mt-8 md:mt-14 ${model ? "max-w-3xl lg:max-w-[52%]" : "max-w-3xl"}`}>{title}</h1>
-        {lead && <p className="mt-6 max-w-xl text-lg text-pale">{lead}</p>}
-        {children}
+        <div className={aside ? "lg:grid lg:grid-cols-[1.1fr_1fr] lg:items-start lg:gap-16" : ""}>
+          <div>
+            <h1 className={`mt-8 md:mt-14 ${model ? "max-w-3xl lg:max-w-[52%]" : "max-w-3xl"}`}>{title}</h1>
+            {lead && <p className="mt-6 max-w-xl text-lg text-pale">{lead}</p>}
+            {children}
+          </div>
+          {aside && <div className="mt-12 lg:mt-8">{aside}</div>}
+        </div>
         {model && <ChillerModel focus={model.focus} className="mt-8 h-64 w-full sm:h-80 lg:absolute lg:inset-y-0 lg:right-4 lg:mt-0 lg:h-full lg:w-[46%]" />}
       </div>
     </div>

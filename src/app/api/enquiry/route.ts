@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { business, SITE_URL } from "@/content/business";
-import { getService, services } from "@/content/services";
+import { enquiryServices, getEnquiryService } from "@/content/services";
 import { getProductById } from "@/lib/catalog";
 import { createLimiter, enquiryEmail, parseEnquiry } from "@/lib/enquiry";
 import { markEmailed, storeEnquiry } from "@/lib/enquiry-store";
@@ -72,7 +72,7 @@ export async function POST(request: Request) {
   // Honeypot: hidden from people, often filled by bots.
   if (input.get("contact_url")) return reply(400, { ok: false, message: `Your enquiry was not sent. ${contactInstead}` });
 
-  const parsed = parseEnquiry(input, services.map((s) => s.slug));
+  const parsed = parseEnquiry(input, enquiryServices.map((s) => s.slug));
   if (!parsed.ok) return reply(422, { ok: false, message: "Check the highlighted fields and try again.", errors: parsed.errors });
 
   const { enquiry } = parsed;
@@ -102,7 +102,7 @@ export async function POST(request: Request) {
   const reference = stored || newReference();
   try {
     await sendEnquiry({
-      ...enquiryEmail(enquiry, reference, { serviceName: getService(enquiry.fields.service)?.name, product }),
+      ...enquiryEmail(enquiry, reference, { serviceName: getEnquiryService(enquiry.fields.service)?.name, product }),
       replyTo: enquiry.fields.email || undefined,
     });
     if (stored) await markEmailed(stored);

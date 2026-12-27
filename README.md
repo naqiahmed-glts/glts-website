@@ -28,6 +28,7 @@ npm run dev                  # http://localhost:3000
 |---|---|
 | Phone, WhatsApp, emails, address | `src/content/business.ts` |
 | Services | `src/content/services.ts` |
+| Solar page | `src/content/solar.ts` |
 | Clients, logos, sectors | `src/content/clients.ts` |
 | Articles | `src/content/articles.ts` |
 | Part categories | `src/content/categories.ts` |

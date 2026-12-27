@@ -1,4 +1,5 @@
 import type { StaticImageData } from "next/image";
+import { solar } from "./solar";
 import chiller from "../../public/images/services/chiller-repair-maintenance.png";
 import compressor from "../../public/images/services/compressor-overhauling.png";
 import descaling from "../../public/images/services/heat-exchanger-descaling.png";
@@ -289,3 +290,7 @@ export const services: Service[] = [
 ];
 
 export const getService = (slug: string) => services.find((s) => s.slug === slug);
+
+/** What a visitor can choose in the quote form: the HVAC services and solar, which has its own page. */
+export const enquiryServices = [...services, solar].map(({ slug, name }) => ({ slug, name }));
+export const getEnquiryService = (slug: string) => enquiryServices.find((s) => s.slug === slug);

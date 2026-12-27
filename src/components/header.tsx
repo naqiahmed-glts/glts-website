@@ -11,6 +11,7 @@ const nav = [
   { href: "/", label: "Home" },
   { href: "/about", label: "About" },
   { href: "/services", label: "Services" },
+  { href: "/solar-services", label: "Solar Services" },
   { href: "/products", label: "Parts Catalog" },
   { href: "/clients", label: "Clients & Projects" },
   { href: "/resources", label: "Resources" },
@@ -68,12 +69,13 @@ export function Header({ services, phone, whatsapp }: Props) {
         <nav aria-label="Main" className="hidden xl:block">
           <ul className="flex items-center">
             {nav.map((item) => (
-              <li key={item.href} className="relative flex items-center">
+              // On narrower desktops the logo is the way home, so that everything stays on one line.
+              <li key={item.href} className={`relative items-center ${item.href === "/" ? "hidden min-[85rem]:flex" : "flex"}`}>
                 <Link
                   href={item.href}
                   onClick={close}
                   aria-current={pathname === item.href ? "page" : undefined}
-                  className={`flex h-18 items-center border-y-2 border-transparent px-3 text-[0.9375rem] font-medium hover:text-mint ${isActive(item.href) ? "border-b-mint text-mint" : ""} ${item.href === "/services" ? "pr-0.5" : ""}`}
+                  className={`flex h-18 items-center border-y-2 border-transparent px-2.5 text-[0.9375rem] font-medium whitespace-nowrap hover:text-mint ${isActive(item.href) ? "border-b-mint text-mint" : ""} ${item.href === "/services" ? "pr-0.5" : ""}`}
                 >
                   {item.label}
                 </Link>
@@ -109,7 +111,7 @@ export function Header({ services, phone, whatsapp }: Props) {
         <a href={phone.href} className="grid size-11 place-items-center cut-sm border border-navy-line hover:bg-navy-soft xl:hidden" aria-label={`Call ${phone.display}`}>
           <Icon name="phone" />
         </a>
-        <Link href="/request-quote" onClick={close} className="btn btn-primary hidden min-h-11 py-2 sm:inline-flex">
+        <Link href="/request-quote" onClick={close} className="btn btn-primary hidden min-h-11 py-2 whitespace-nowrap sm:inline-flex">
           Request a Quote
         </Link>
         <button
