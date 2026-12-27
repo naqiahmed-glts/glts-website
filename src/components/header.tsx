@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import logo from "../../public/images/brand/glts-logo.png";
+import solarLogo from "../../public/images/brand/greenleaf-solar-symbol.png";
 import { Icon } from "./icons";
 
 const nav = [
@@ -51,6 +52,9 @@ export function Header({ services, phone, whatsapp }: Props) {
     };
   }, [menuOpen, servicesOpen]);
 
+  // The solar page carries the solar brand; every other page carries the GLTS one.
+  const onSolar = pathname === "/solar-services";
+
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href) || (href === "/clients" && pathname.startsWith("/projects"));
 
@@ -58,10 +62,10 @@ export function Header({ services, phone, whatsapp }: Props) {
     <header ref={header} className="sticky top-0 z-40 border-b border-navy-line bg-navy-deep">
       <div className="wrap flex h-18 items-center gap-2 sm:gap-4">
         <Link href="/" onClick={close} className="mr-auto flex items-center gap-2.5">
-          <Image src={logo} alt="" className="size-12 sm:size-14" sizes="56px" loading="eager" />
+          <Image key={String(onSolar)} src={onSolar ? solarLogo : logo} alt="" className={`size-12 sm:size-14 ${onSolar ? "cut-sm" : ""}`} sizes="56px" loading="eager" />
           <span className="text-sm font-display leading-tight font-semibold whitespace-nowrap sm:text-[0.9375rem]">
-            Green Leaf
-            <span className="block text-pale">Technical Services</span>
+            {onSolar ? "GreenLeaf" : "Green Leaf"}
+            <span className="block text-pale">{onSolar ? "Solar Solutions" : "Technical Services"}</span>
             <span className="sr-only">, home</span>
           </span>
         </Link>

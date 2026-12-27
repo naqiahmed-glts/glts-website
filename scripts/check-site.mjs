@@ -316,8 +316,11 @@ else {
 
   // Solar page: the diagram, the size estimate and the way to the form
   await page.goto(`${BASE}/`, { waitUntil: "networkidle0" });
+  const brand = () => page.$eval("header a", (e) => `${e.innerText} ${e.querySelector("img").src}`);
+  check(/Technical Services[^]*glts-logo/.test(await brand()), "home does not show the GLTS logo");
   await page.evaluate(() => document.querySelector('header nav a[href="/solar-services"]').click());
   await page.waitForFunction(() => document.querySelector("h1")?.textContent === "GreenLeaf Solar Services");
+  check(/Solar Solutions[^]*greenleaf-solar/.test(await brand()), "solar page does not show the solar logo");
   await page.click('input[name="system"][value="ongrid"]');
   await page.click('input[name="moment"][value="outage"]');
   check((await page.$eval("main", (e) => e.innerText)).includes("The inverter switches off, even in full sun") && (await page.$$("svg .flow")).length === 0, "solar diagram does not follow the choices");
