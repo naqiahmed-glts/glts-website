@@ -64,12 +64,3 @@ export const behaviour: Record<System, Record<Moment, { on: Link[]; text: string
     outage: { on: ["solar", "discharge", "home"], text: "Nothing changes, because the system does not use the grid." },
   },
 };
-
-/** Planning figures for the size estimate. They are shown to the visitor. */
-export const PLAN = { unitsPerKwDay: 4, panelWatts: 580, panelSqFt: 28 };
-
-export function estimate(unitsPerMonth: number) {
-  const kw = unitsPerMonth / (PLAN.unitsPerKwDay * 30);
-  const panels = Math.max(1, Math.ceil((kw * 1000) / PLAN.panelWatts));
-  return { kw: Math.max(0.5, Math.ceil(kw * 2) / 2), panels, area: Math.ceil((panels * PLAN.panelSqFt) / 10) * 10 };
-}

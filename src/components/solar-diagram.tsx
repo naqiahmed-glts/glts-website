@@ -13,11 +13,11 @@ const lines: Record<Link, string> = {
   export: "M240 172H294",
 };
 
-function Choice<T extends string>({ legend, name, options, value, onChange }: { legend: string; name: string; options: [T, string][]; value: T; onChange: (v: T) => void }) {
+export function Choice<T extends string>({ legend, name, options, value, onChange }: { legend: string; name: string; options: [T, string][]; value: T; onChange: (v: T) => void }) {
   return (
     <fieldset>
       <legend className="mb-1.5 font-medium">{legend}</legend>
-      <div className="grid grid-cols-3 gap-1 cut-sm border border-navy-line bg-navy-deep p-1">
+      <div className="grid auto-cols-fr grid-flow-col gap-1 cut-sm border border-navy-line bg-navy-deep p-1">
         {options.map(([key, label]) => (
           <label key={key} className="relative flex min-h-11 cursor-pointer items-center justify-center cut-sm px-1 text-center text-[0.9375rem] leading-tight font-semibold hover:bg-navy-soft has-checked:bg-mint has-checked:text-navy-deep has-focus-visible:outline-3 has-focus-visible:-outline-offset-3 has-focus-visible:outline-sky">
             <input type="radio" name={name} value={key} checked={value === key} onChange={() => onChange(key)} className="absolute inset-0 cursor-pointer opacity-0" />

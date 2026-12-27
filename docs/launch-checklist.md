@@ -18,7 +18,7 @@
 ## Needs review by GLTS
 
 - [ ] Service pages and FAQs, by a technical person
-- [ ] Solar page: the size estimate (4 units a day per kW, 580 W panels) and the net billing answer, against current NEPRA rules
+- [ ] Solar page: the calculator's assumptions (`src/lib/solar-calc.ts`: 75% performance, 580 W panels, usable battery share, appliance watts) and the net billing answer, against current NEPRA rules
 - [ ] The four articles, by a technical person
 - [ ] About page, including the "more than 20 years" statement
 - [ ] Privacy and terms pages, including how long enquiries are kept

@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { Icon } from "@/components/icons";
+import { SolarCalculator } from "@/components/solar-calculator";
 import { SolarDiagram } from "@/components/solar-diagram";
-import { SolarSizer } from "@/components/solar-sizer";
-import { CheckList, EnquiryBand, JsonLd, PageHeader, Steps, WhatsAppLink } from "@/components/ui";
+import { CheckList, EnquiryBand, JsonLd, PageHeader, Steps } from "@/components/ui";
 import { business } from "@/content/business";
-import { PLAN, solar } from "@/content/solar";
+import { solar } from "@/content/solar";
 import { absolute, BUSINESS_ID, pageMeta } from "@/lib/seo";
+import { ASSUME } from "@/lib/solar-calc";
 
 export const metadata = pageMeta({ title: solar.metaTitle, description: solar.metaDescription, path: solar.path });
 
@@ -18,7 +19,7 @@ export default function SolarPage() {
       <PageHeader crumbs={[{ name: "Solar Services", path: solar.path }]} title={solar.name} lead={solar.lead} aside={<SolarDiagram />}>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <Link href={quote} className="btn btn-primary">Request a site survey</Link>
-          <WhatsAppLink className="btn btn-outline" />
+          <a href="#calculator" className="btn btn-outline">Open the calculator</a>
         </div>
       </PageHeader>
 
@@ -36,14 +37,20 @@ export default function SolarPage() {
         </div>
       </section>
 
-      <section className="section bg-navy">
-        <div className="wrap grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-start lg:gap-16">
-          <div>
-            <h2>What size would you need?</h2>
-            <p className="mt-6 text-lg text-pale">Type your monthly units for a first idea of the size. It assumes solar covers all of them.</p>
-            <p className="mt-4 text-pale">This is a rough guide, not a quotation. It counts {PLAN.unitsPerKwDay} units a day from each kilowatt, averaged over the year, and {PLAN.panelSqFt} sq ft for each panel, without walkways or gaps for shading. Your roof, its direction and the shade on it change the result, so we measure before we quote.</p>
-          </div>
-          <SolarSizer />
+      <section id="calculator" className="section scroll-mt-18 bg-navy">
+        <div className="wrap">
+          <h2>Solar calculator</h2>
+          <p className="mt-5 mb-10 max-w-2xl text-lg text-pale">Work out the panels, inverter and batteries you would need, from your bill or from your appliances.</p>
+          <SolarCalculator quote={quote} whatsapp={business.whatsappHref} />
+          <details className="group mt-6 border-y border-navy-line">
+            <summary className="flex min-h-14 list-none items-center gap-4 py-3 font-semibold [&::-webkit-details-marker]:hidden"><span className="flex-1">How this is worked out</span><Icon name="chevron" className="size-5 text-mint transition-transform group-open:rotate-180" /></summary>
+            <div className="grid max-w-3xl gap-3 pb-6 text-pale">
+              <p>Sunshine is the 2001 to 2025 average for each city from <a href="https://power.larc.nasa.gov/" className="link">NASA POWER</a>, for panels facing south and tilted at the city’s latitude. {ASSUME.performance * 100}% of it is counted, to allow for heat, dust, wiring and the inverter.</p>
+              <p>Panels are {ASSUME.panelWatts} W and {ASSUME.panelSqFt} sq ft each, without walkways or gaps for shade. {ASSUME.battery.lithium * 100}% of a lithium battery’s rated size is counted as usable, and {ASSUME.battery.lead * 100}% of a lead-acid one. Off-grid batteries are sized for one night, not for cloudy days. Charging and using a battery loses about 10%, so units used and sold add up to slightly less than units made.</p>
+              <p>The inverter has a {Math.round((ASSUME.headroom - 1) * 100)}% margin over the load. Motors and pumps can need more to start. Winter output is lower than the yearly average, which matters most off-grid.</p>
+              <p>Savings use only the prices you type. They do not allow for price changes, maintenance or finance.</p>
+            </div>
+          </details>
         </div>
       </section>
 

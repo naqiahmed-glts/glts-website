@@ -10,6 +10,7 @@ type Props = {
   services: { slug: string; name: string }[];
   service?: string;
   part?: string;
+  details?: string;
   product?: { id: string; name: string; partNumber: string };
   phone: string;
 };
@@ -20,7 +21,7 @@ const labels: Record<string, string> = {
   partNumber: "Part number", quantity: "Quantity", message: "Details", equipmentType: "Equipment", model: "Model", serial: "Serial number", type: "Enquiry type",
 };
 
-export function EnquiryForm({ type, services, service, part, product, phone }: Props) {
+export function EnquiryForm({ type, services, service, part, details, product, phone }: Props) {
   const [result, setResult] = useState<Result | null>(null);
   const [sending, setSending] = useState(false);
   const status = useRef<HTMLDivElement>(null);
@@ -115,7 +116,7 @@ export function EnquiryForm({ type, services, service, part, product, phone }: P
           </>
         )}
         {wrap("message", type === "parts" ? "Anything else we should know?" : type === "project" ? "Describe the project" : "Describe the work or fault", (
-          <textarea id="message" name="message" rows={5} maxLength={4000} required={type !== "parts"} aria-invalid={Boolean(errors.message)} aria-describedby={describe("message")} className="field" />
+          <textarea id="message" name="message" rows={5} maxLength={4000} defaultValue={details} required={type !== "parts"} aria-invalid={Boolean(errors.message)} aria-describedby={describe("message")} className="field" />
         ), { wide: true, optional: type === "parts" })}
 
         <h2 className="mt-3 text-xl sm:col-span-2">Your contact details</h2>

@@ -52,6 +52,7 @@ export default async function RequestQuotePage({ searchParams }: PageProps<"/req
               type={type}
               services={enquiryServices}
               service={getEnquiryService(one("service"))?.slug}
+              details={([query.details].flat()[0] ?? "").slice(0, 1000)}
               part={one("part").slice(0, 80)}
               product={product && { id: product.id, name: product.name, partNumber: product.partNumber || product.name }}
               phone={business.phoneDisplay}
