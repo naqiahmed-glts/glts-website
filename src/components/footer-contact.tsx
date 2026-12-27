@@ -3,8 +3,9 @@
 import { usePathname } from "next/navigation";
 import { contactFor } from "@/content/business";
 import { Icon } from "./icons";
+import { SocialLinks } from "./social-links";
 
-/** The solar page has its own numbers and email, and the footer is shared by every page. */
+/** The solar page has its own numbers, email and social pages, and the footer is shared by every page. */
 export function FooterContact() {
   const contact = contactFor(usePathname());
   return (
@@ -21,6 +22,7 @@ export function FooterContact() {
           <Icon name="mail" /> {email}
         </a>
       ))}
+      {contact.social && <SocialLinks links={contact.social} className="py-2" />}
     </>
   );
 }

@@ -3,6 +3,7 @@ import { FacebookVideo } from "@/components/facebook-video";
 import { Icon } from "@/components/icons";
 import { SolarCalculator } from "@/components/solar-calculator";
 import { SolarDiagram } from "@/components/solar-diagram";
+import { SocialLinks } from "@/components/social-links";
 import { CheckList, EnquiryBand, JsonLd, PageHeader, Steps } from "@/components/ui";
 import { business, solarContact } from "@/content/business";
 import { solar } from "@/content/solar";
@@ -80,7 +81,13 @@ export default function SolarPage() {
 
       <section id="projects" className="section scroll-mt-18 bg-navy">
         <div className="wrap">
-          <h2>Projects</h2>
+          <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+            <h2>Projects</h2>
+            <div className="flex items-center gap-4">
+              <p className="text-pale">See more of our work</p>
+              <SocialLinks links={solarContact.social ?? []} />
+            </div>
+          </div>
           <ul className="mt-10 grid gap-14">
             {solar.projects.map((p) => (
               <li key={p.url} className="grid gap-6 lg:grid-cols-[1.6fr_1fr] lg:items-center lg:gap-14">

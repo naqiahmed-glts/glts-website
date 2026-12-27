@@ -29,7 +29,8 @@ export const business = {
     "https://www.google.com/maps/search/?api=1&query=Cabana+Square+Block+L+North+Nazimabad+Karachi",
 } as const;
 
-export type Contact = { phoneDisplay: string; phoneHref: string; whatsappDisplay: string; whatsappHref: string; emails: readonly string[] };
+export type Social = { icon: "facebook" | "instagram"; label: string; href: string };
+export type Contact = { phoneDisplay: string; phoneHref: string; whatsappDisplay: string; whatsappHref: string; emails: readonly string[]; social?: readonly Social[] };
 
 /** Contact details for the solar page only. Every other page uses the ones above. */
 export const solarContact: Contact = {
@@ -38,6 +39,10 @@ export const solarContact: Contact = {
   whatsappDisplay: "+92 329 2261934",
   whatsappHref: "https://wa.me/923292261934",
   emails: ["noman.bari@glts.com.pk"],
+  social: [
+    { icon: "facebook", label: "Facebook", href: "https://www.facebook.com/p/Green-Leaf-Solar-Services-61560689399503/" },
+    { icon: "instagram", label: "Instagram", href: "https://www.instagram.com/green_leafsolar/" },
+  ],
 };
 
 export const contactFor = (pathname: string): Contact => (pathname === "/solar-services" ? solarContact : business);

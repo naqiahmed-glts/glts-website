@@ -318,6 +318,7 @@ else {
   await page.goto(`${BASE}/`, { waitUntil: "networkidle0" });
   const brand = () => page.$eval("header a", (e) => `${e.innerText} ${e.querySelector("img").src}`);
   check(/Technical Services[^]*glts-logo/.test(await brand()), "home does not show the GLTS logo");
+  check((await page.$$('a[href*="facebook.com"], a[href*="instagram.com"]')).length === 0, "home links the solar social pages");
   const glts = await page.$$eval('a[href^="tel:"], a[href^="https://wa.me/"], a[href^="mailto:"]', (a) => a.map((e) => e.href));
   check(glts.length > 0 && glts.every((h) => /922136640037|923442513971|info@glts|naqi\.ahmed@glts/.test(h)), `home page contacts: ${glts}`);
   await page.evaluate(() => document.querySelector('header nav a[href="/solar-services"]').click());
@@ -336,6 +337,8 @@ else {
   await page.setRequestInterception(false);
   const numbers = () => page.$$eval('a[href^="tel:"], a[href^="https://wa.me/"], a[href^="mailto:"]', (a) => [...new Set(a.map((e) => e.getAttribute("href").replace(/\?.*/, "")))].sort().join(" "));
   check((await numbers()) === "https://wa.me/923292261934 mailto:noman.bari@glts.com.pk tel:+923292261934", `solar page contacts: ${await numbers()}`);
+  const social = () => page.$$eval('footer a[href*="facebook.com"], footer a[href*="instagram.com"]', (a) => a.length);
+  check((await social()) === 2, "solar footer does not link both social pages");
   const calc = () => page.$eval("#calculator", (e) => e.innerText.replace(/\s+/g, " "));
   check(/Solar panels [\d.]+ kW/.test(await calc()) && (await calc()).includes("Batteries"), "solar calculator shows no estimate");
   check(!(await calc()).includes("With your prices"), "solar calculator shows savings before any price is typed");
