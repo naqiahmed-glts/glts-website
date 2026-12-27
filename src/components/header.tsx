@@ -81,9 +81,8 @@ export function Header({ services }: Props) {
                   href={item.href}
                   onClick={close}
                   aria-current={pathname === item.href ? "page" : undefined}
-                  className={`group flex h-18 flex-col items-center justify-center gap-1 border-y-2 border-transparent px-2.5 text-[0.9375rem] leading-tight font-medium whitespace-nowrap hover:text-mint ${isActive(item.href) ? "border-b-mint text-mint" : ""} ${item.href === "/services" ? "pr-0.5" : ""}`}
+                  className={`flex h-18 items-center border-y-2 border-transparent px-2.5 text-[0.9375rem] font-medium whitespace-nowrap hover:text-mint ${isActive(item.href) ? "border-b-mint text-mint" : ""} ${item.href === "/services" ? "pr-0.5" : ""}`}
                 >
-                  <Icon name={item.icon} className={`size-5 transition-colors group-hover:text-mint ${isActive(item.href) ? "" : "text-pale"}`} />
                   {item.label}
                 </Link>
                 {item.href === "/services" && (
