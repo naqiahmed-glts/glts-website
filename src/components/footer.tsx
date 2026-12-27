@@ -58,6 +58,8 @@ export function Footer() {
       <div className="border-t border-navy-soft">
         <div className="wrap flex flex-wrap items-center gap-x-6 gap-y-1 py-5 text-[0.9375rem] text-pale">
           <p className="mr-auto">© 2026 {business.name}</p>
+          {/* The www address is the one GeekBridge's own site names as its main one. */}
+          <p>Powered by <a href="https://www.geekbridge.co" target="_blank" rel="noopener" className="inline-block py-1.5 font-medium text-white hover:underline">GeekBridge<span className="sr-only"> (opens in a new tab)</span></a></p>
           <Link href="/privacy" className="py-1.5 hover:text-white hover:underline">Privacy</Link>
           <Link href="/terms" className="py-1.5 hover:text-white hover:underline">Terms</Link>
         </div>
