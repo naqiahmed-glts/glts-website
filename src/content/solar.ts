@@ -1,4 +1,7 @@
+import charger from "../../public/images/solar/home-car-charger.jpg";
 import cleaning from "../../public/images/solar/panel-cleaning.jpg";
+import installation from "../../public/images/solar/solar-battery-installation.jpg";
+import review from "../../public/images/solar/solar-client-review.jpg";
 
 /** Everything the solar page says. GLTS must confirm the scope; see docs/launch-checklist.md. */
 export const solar = {
@@ -22,7 +25,7 @@ export const solar = {
     { title: "Checking a weak system", text: "If your plant makes less than it used to, we look for shading, dirt, wiring faults and wrong settings before anyone suggests new parts." },
     { title: "Cleaning and maintenance", text: "Panel cleaning, tightening of connections, and inverter and earthing checks, on a schedule that suits the site." },
   ],
-  /** Videos of GLTS's own work on its public Facebook page. Add one entry for each video. */
+  /** Videos of GLTS's own work on its public Facebook page. Add one entry for each video. A tall cover picture means an upright video. */
   projects: [
     {
       title: "Rooftop panel cleaning",
@@ -30,6 +33,27 @@ export const solar = {
       url: "https://www.facebook.com/reel/1010214008403129",
       poster: cleaning,
       alt: "Two technicians washing rooftop solar panels, with cleaned panels beside dusty ones",
+    },
+    {
+      title: "Solar and battery installation",
+      text: "Panels on a raised steel frame, with the inverter and protection boards indoors. The video also shows the system’s live readings.",
+      url: "https://www.facebook.com/reel/2032704117685761",
+      poster: installation,
+      alt: "Solar panels on a raised steel frame above a rooftop",
+    },
+    {
+      title: "A client on their new solar system",
+      text: "A client talks about their new solar installation and how the work went.",
+      url: "https://www.facebook.com/reel/1196640199911908",
+      poster: review,
+      alt: "A client speaking to the camera beside a ladder",
+    },
+    {
+      title: "Client review at home",
+      text: "A client talks about our work. The video shows the car charger on the wall and its protection board.",
+      url: "https://www.facebook.com/reel/29611797988508121",
+      poster: charger,
+      alt: "A protection board with breakers and a meter on a wall, wired to a car charger",
     },
   ],
   steps: [

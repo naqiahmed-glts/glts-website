@@ -14,7 +14,7 @@ export function FacebookVideo({ url, title, poster, alt }: { url: string; title:
   useEffect(() => { if (shown) box.current?.focus({ preventScroll: true }); }, [shown]);
 
   return (
-    <div ref={box} tabIndex={-1} className="relative aspect-video overflow-hidden border border-navy-line bg-black">
+    <div ref={box} tabIndex={-1} className={`relative ${poster.height > poster.width ? "aspect-9/16" : "aspect-video"} overflow-hidden border border-navy-line bg-black`}>
       {shown ? (
         <iframe
           src={`https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false`}
@@ -25,7 +25,7 @@ export function FacebookVideo({ url, title, poster, alt }: { url: string; title:
         />
       ) : (
         <button type="button" onClick={() => setShown(true)} className="absolute inset-0 grid size-full cursor-pointer place-items-center focus-visible:-outline-offset-4">
-          <Image src={poster} alt="" fill sizes="(min-width: 1024px) 44rem, 92vw" className="object-cover" />
+          <Image src={poster} alt="" fill sizes={poster.height > poster.width ? "(min-width: 640px) 24rem, 15rem" : "(min-width: 1024px) 44rem, 92vw"} className="object-cover" />
           <span className="btn btn-primary relative">
             <svg viewBox="0 0 24 24" className="size-5" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
             Show video<span className="sr-only">: {title}. {alt}</span>

@@ -15,6 +15,19 @@ export const metadata = pageMeta({ title: solar.metaTitle, description: solar.me
 
 const quote = `/request-quote?service=${solar.slug}`;
 
+const tall = solar.projects.filter((p) => p.poster.height > p.poster.width);
+const wide = solar.projects.filter((p) => !tall.includes(p));
+
+function ProjectText({ project: p }: { project: (typeof solar.projects)[number] }) {
+  return (
+    <div>
+      <h3 className="text-2xl">{p.title}</h3>
+      <p className="mt-3 text-pale">{p.text}</p>
+      <p className="mt-4"><a href={p.url} target="_blank" rel="noopener noreferrer" className="link">Watch on Facebook<span className="sr-only">: {p.title} (opens in a new tab)</span></a></p>
+    </div>
+  );
+}
+
 export default function SolarPage() {
   return (
     <>
@@ -89,14 +102,19 @@ export default function SolarPage() {
             </div>
           </div>
           <ul className="mt-10 grid gap-14">
-            {solar.projects.map((p) => (
+            {wide.map((p) => (
               <li key={p.url} className="grid gap-6 lg:grid-cols-[1.6fr_1fr] lg:items-center lg:gap-14">
                 <FacebookVideo url={p.url} title={p.title} poster={p.poster} alt={p.alt} />
-                <div>
-                  <h3 className="text-2xl">{p.title}</h3>
-                  <p className="mt-3 text-pale">{p.text}</p>
-                  <p className="mt-4"><a href={p.url} target="_blank" rel="noopener noreferrer" className="link">Watch on Facebook<span className="sr-only">: {p.title} (opens in a new tab)</span></a></p>
-                </div>
+                <ProjectText project={p} />
+              </li>
+            ))}
+          </ul>
+          {/* Upright videos: a row to swipe on phones, three across from tablets up. */}
+          <ul className="relative -mx-4 mt-14 flex snap-x scroll-px-4 gap-5 overflow-x-auto px-4 pb-4 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-6 sm:overflow-visible sm:p-0 lg:gap-10">
+            {tall.map((p) => (
+              <li key={p.url} className="w-60 shrink-0 snap-start sm:w-auto">
+                <FacebookVideo url={p.url} title={p.title} poster={p.poster} alt={p.alt} />
+                <div className="mt-5"><ProjectText project={p} /></div>
               </li>
             ))}
           </ul>
