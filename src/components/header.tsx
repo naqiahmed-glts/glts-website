@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import logo from "../../public/images/brand/glts-logo.png";
 import solarLogo from "../../public/images/brand/greenleaf-solar-symbol.png";
+import { contactFor } from "@/content/business";
 import { Icon } from "./icons";
 
 const nav = [
@@ -19,10 +20,11 @@ const nav = [
   { href: "/contact", label: "Contact" },
 ];
 
-type Props = { services: { href: string; label: string }[]; phone: { href: string; display: string }; whatsapp: { href: string; display: string } };
+type Props = { services: { href: string; label: string }[] };
 
-export function Header({ services, phone, whatsapp }: Props) {
+export function Header({ services }: Props) {
   const pathname = usePathname();
+  const contact = contactFor(pathname);
   const [menuOpen, setMenuOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);
   const header = useRef<HTMLElement>(null);
@@ -112,7 +114,7 @@ export function Header({ services, phone, whatsapp }: Props) {
           </ul>
         </nav>
 
-        <a href={phone.href} className="grid size-11 place-items-center cut-sm border border-navy-line hover:bg-navy-soft xl:hidden" aria-label={`Call ${phone.display}`}>
+        <a href={contact.phoneHref} className="grid size-11 place-items-center cut-sm border border-navy-line hover:bg-navy-soft xl:hidden" aria-label={`Call ${contact.phoneDisplay}`}>
           <Icon name="phone" />
         </a>
         <Link href="/request-quote" onClick={close} className="btn btn-primary hidden min-h-11 py-2 whitespace-nowrap sm:inline-flex">
@@ -155,8 +157,8 @@ export function Header({ services, phone, whatsapp }: Props) {
             <Link href="/request-quote" onClick={close} className="btn btn-primary w-full">
               Request a Quote
             </Link>
-            <a href={whatsapp.href} target="_blank" rel="noopener noreferrer" className="btn btn-outline w-full">
-              <Icon name="whatsapp" /> WhatsApp {whatsapp.display}
+            <a href={contact.whatsappHref} target="_blank" rel="noopener noreferrer" className="btn btn-outline w-full">
+              <Icon name="whatsapp" /> WhatsApp {contact.whatsappDisplay}
               <span className="sr-only"> (opens in a new tab)</span>
             </a>
           </li>

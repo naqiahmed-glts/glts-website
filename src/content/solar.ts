@@ -1,3 +1,5 @@
+import cleaning from "../../public/images/solar/panel-cleaning.jpg";
+
 /** Everything the solar page says. GLTS must confirm the scope; see docs/launch-checklist.md. */
 export const solar = {
   slug: "solar-services",
@@ -19,6 +21,16 @@ export const solar = {
     { title: "Net billing paperwork", text: "Help with preparing the application to your electricity company, so that you can sell surplus units." },
     { title: "Checking a weak system", text: "If your plant makes less than it used to, we look for shading, dirt, wiring faults and wrong settings before anyone suggests new parts." },
     { title: "Cleaning and maintenance", text: "Panel cleaning, tightening of connections, and inverter and earthing checks, on a schedule that suits the site." },
+  ],
+  /** Videos of GLTS's own work on its public Facebook page. Add one entry for each video. */
+  projects: [
+    {
+      title: "Rooftop panel cleaning",
+      text: "Dust had covered the panels on this roof. Our team washed them down, and the video shows them before, during and after.",
+      url: "https://www.facebook.com/reel/1010214008403129",
+      poster: cleaning,
+      alt: "Two technicians washing rooftop solar panels, with cleaned panels beside dusty ones",
+    },
   ],
   steps: [
     { title: "Send your details", text: "Share a recent electricity bill, your location and what you want to run." },

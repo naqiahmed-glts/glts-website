@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { business } from "@/content/business";
+import { business, type Contact } from "@/content/business";
 import { breadcrumbSchema, type Crumb } from "@/lib/seo";
 import type { ChillerPart } from "@/lib/chiller-geometry";
 import { ChillerModel } from "./chiller-model";
@@ -77,11 +77,11 @@ export function Steps({ steps }: { steps: readonly { title?: string; text: strin
   );
 }
 
-export function WhatsAppLink({ className }: { className: string }) {
+export function WhatsAppLink({ className, contact = business }: { className: string; contact?: Contact }) {
   return (
-    <a href={business.whatsappHref} target="_blank" rel="noopener noreferrer" className={className}>
+    <a href={contact.whatsappHref} target="_blank" rel="noopener noreferrer" className={className}>
       <Icon name="whatsapp" /> WhatsApp
-      <span className="sr-only"> {business.whatsappDisplay} (opens in a new tab)</span>
+      <span className="sr-only"> {contact.whatsappDisplay} (opens in a new tab)</span>
     </a>
   );
 }
@@ -92,7 +92,8 @@ export function EnquiryBand({
   text = "Send the equipment details or part number and we will review your enquiry.",
   href = "/request-quote",
   label = "Request a Quote",
-}: { title?: string; text?: string; href?: string; label?: string }) {
+  contact = business,
+}: { title?: string; text?: string; href?: string; label?: string; contact?: Contact }) {
   return (
     <section className="on-mint bg-mint text-navy-deep">
       <div className="wrap grid gap-8 py-16 lg:grid-cols-[1fr_auto] lg:items-end lg:gap-16 lg:py-20">
@@ -102,9 +103,9 @@ export function EnquiryBand({
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <Link href={href} className="btn btn-dark">{label}</Link>
-          <WhatsAppLink className="btn btn-dark-outline" />
-          <a href={business.phoneHref} className="btn btn-dark-outline">
-            <Icon name="phone" /> {business.phoneDisplay}
+          <WhatsAppLink className="btn btn-dark-outline" contact={contact} />
+          <a href={contact.phoneHref} className="btn btn-dark-outline">
+            <Icon name="phone" /> {contact.phoneDisplay}
           </a>
         </div>
       </div>

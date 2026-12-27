@@ -3,6 +3,7 @@ import { business } from "@/content/business";
 import { categories } from "@/content/categories";
 import { services } from "@/content/services";
 import { solar } from "@/content/solar";
+import { FooterPhones } from "./footer-phones";
 import { Icon } from "./icons";
 
 const company = [
@@ -40,13 +41,7 @@ export function Footer() {
           <p className="font-display text-2xl leading-tight font-semibold">{business.name}</p>
           <p className="mt-1 text-pale">{business.tagline}</p>
           <address className="mt-5 grid gap-1 not-italic text-pale">
-            <a href={business.phoneHref} className="flex items-center gap-2.5 py-1.5 hover:text-white">
-              <Icon name="phone" /> {business.phoneDisplay}
-            </a>
-            <a href={business.whatsappHref} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2.5 py-1.5 hover:text-white">
-              <Icon name="whatsapp" /> {business.whatsappDisplay}
-              <span className="sr-only"> on WhatsApp (opens in a new tab)</span>
-            </a>
+            <FooterPhones />
             {business.emails.map((email) => (
               <a key={email} href={`mailto:${email}`} className="flex items-center gap-2.5 py-1.5 break-all hover:text-white">
                 <Icon name="mail" /> {email}

@@ -1,10 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
+import { FacebookVideo } from "@/components/facebook-video";
 import { Icon } from "@/components/icons";
 import { SolarCalculator } from "@/components/solar-calculator";
 import { SolarDiagram } from "@/components/solar-diagram";
 import { CheckList, EnquiryBand, JsonLd, PageHeader, Steps } from "@/components/ui";
-import { business } from "@/content/business";
+import { business, solarContact } from "@/content/business";
 import { solar } from "@/content/solar";
 import { absolute, BUSINESS_ID, pageMeta } from "@/lib/seo";
 import { ASSUME } from "@/lib/solar-calc";
@@ -45,7 +46,7 @@ export default function SolarPage() {
         <div className="wrap">
           <h2>Solar calculator</h2>
           <p className="mt-5 mb-10 max-w-2xl text-lg text-pale">Work out the panels, inverter and batteries you would need, from your bill or from your appliances.</p>
-          <SolarCalculator quote={quote} whatsapp={business.whatsappHref} />
+          <SolarCalculator quote={quote} whatsapp={solarContact.whatsappHref} />
           <details className="group mt-6 border-y border-navy-line">
             <summary className="flex min-h-14 list-none items-center gap-4 py-3 font-semibold [&::-webkit-details-marker]:hidden"><span className="flex-1">How this is worked out</span><Icon name="chevron" className="size-5 text-mint transition-transform group-open:rotate-180" /></summary>
             <div className="grid max-w-3xl gap-3 pb-6 text-pale">
@@ -72,7 +73,25 @@ export default function SolarPage() {
         </div>
       </section>
 
-      <section className="section bg-navy">
+      <section id="projects" className="section scroll-mt-18 bg-navy">
+        <div className="wrap">
+          <h2>Projects</h2>
+          <ul className="mt-10 grid gap-14">
+            {solar.projects.map((p) => (
+              <li key={p.url} className="grid gap-6 lg:grid-cols-[1.6fr_1fr] lg:items-center lg:gap-14">
+                <FacebookVideo url={p.url} title={p.title} poster={p.poster} alt={p.alt} />
+                <div>
+                  <h3 className="text-2xl">{p.title}</h3>
+                  <p className="mt-3 text-pale">{p.text}</p>
+                  <p className="mt-4"><a href={p.url} target="_blank" rel="noopener noreferrer" className="link">Watch on Facebook<span className="sr-only">: {p.title} (opens in a new tab)</span></a></p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="section">
         <div className="wrap">
           <h2 className="mb-10">From survey to switch-on</h2>
           <Steps steps={solar.steps} />
@@ -84,7 +103,7 @@ export default function SolarPage() {
         </div>
       </section>
 
-      <section className="section">
+      <section className="section bg-navy">
         <div className="wrap max-w-4xl">
           <h2>Common questions</h2>
           <div className="mt-6 border-t border-navy-line">
@@ -100,7 +119,7 @@ export default function SolarPage() {
           </div>
         </div>
       </section>
-      <EnquiryBand title="Send us your electricity bill" text="Tell us where the site is and what you want to run. We will review it and arrange a survey." href={quote} label="Request a site survey" />
+      <EnquiryBand title="Send us your electricity bill" text="Tell us where the site is and what you want to run. We will review it and arrange a survey." href={quote} label="Request a site survey" contact={solarContact} />
     </>
   );
 }
