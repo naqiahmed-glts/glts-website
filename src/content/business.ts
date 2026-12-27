@@ -29,14 +29,15 @@ export const business = {
     "https://www.google.com/maps/search/?api=1&query=Cabana+Square+Block+L+North+Nazimabad+Karachi",
 } as const;
 
-export type Contact = { phoneDisplay: string; phoneHref: string; whatsappDisplay: string; whatsappHref: string };
+export type Contact = { phoneDisplay: string; phoneHref: string; whatsappDisplay: string; whatsappHref: string; emails: readonly string[] };
 
-/** Calls and WhatsApp for the solar page only. Every other page uses the numbers above. */
+/** Contact details for the solar page only. Every other page uses the ones above. */
 export const solarContact: Contact = {
   phoneDisplay: "+92 329 2261934",
   phoneHref: "tel:+923292261934",
   whatsappDisplay: "+92 329 2261934",
   whatsappHref: "https://wa.me/923292261934",
+  emails: ["noman.bari@glts.com.pk"],
 };
 
 export const contactFor = (pathname: string): Contact => (pathname === "/solar-services" ? solarContact : business);

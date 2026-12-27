@@ -41,8 +41,12 @@ export function SolarDiagram() {
   const word = (active: boolean) => (active ? "fill-white" : "fill-pale");
 
   return (
-    <div className="grid gap-4">
-      <Choice legend="Type of system" name="system" value={system} onChange={setSystem} options={Object.entries(systems).map(([k, s]) => [k as System, s.label])} />
+    <div className="grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-center lg:gap-16">
+      <div className="grid gap-6">
+        <Choice legend="Type of system" name="system" value={system} onChange={setSystem} options={Object.entries(systems).map(([k, s]) => [k as System, s.label])} />
+        <Choice legend="What is happening" name="moment" value={moment} onChange={setMoment} options={Object.entries(moments) as [Moment, string][]} />
+        <p aria-live="polite" className="min-h-[4.75rem] text-lg text-pale"><strong className="text-white">{systems[system].label}: </strong>{text}</p>
+      </div>
       <svg viewBox="0 0 400 350" className="mx-auto w-full max-w-lg" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
         {(Object.keys(lines) as Link[]).map((k) => {
           if ((!hasBattery && (k === "charge" || k === "discharge")) || (!hasGrid && (k === "import" || k === "export"))) return null;
@@ -72,8 +76,6 @@ export function SolarDiagram() {
           <text x="252" y="230" textAnchor="start" fontSize="15" className={hasGrid ? "hidden" : "fill-pale"}>Inverter</text>
         </g>
       </svg>
-      <Choice legend="What is happening" name="moment" value={moment} onChange={setMoment} options={Object.entries(moments) as [Moment, string][]} />
-      <p aria-live="polite" className="min-h-[4.75rem] text-pale"><strong className="text-white">{systems[system].label}: </strong>{text}</p>
     </div>
   );
 }

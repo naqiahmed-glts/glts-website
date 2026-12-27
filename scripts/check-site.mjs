@@ -318,8 +318,8 @@ else {
   await page.goto(`${BASE}/`, { waitUntil: "networkidle0" });
   const brand = () => page.$eval("header a", (e) => `${e.innerText} ${e.querySelector("img").src}`);
   check(/Technical Services[^]*glts-logo/.test(await brand()), "home does not show the GLTS logo");
-  const glts = await page.$$eval('a[href^="tel:"], a[href^="https://wa.me/"]', (a) => a.map((e) => e.href));
-  check(glts.length > 0 && glts.every((h) => /922136640037|923442513971/.test(h)), `home page numbers: ${glts}`);
+  const glts = await page.$$eval('a[href^="tel:"], a[href^="https://wa.me/"], a[href^="mailto:"]', (a) => a.map((e) => e.href));
+  check(glts.length > 0 && glts.every((h) => /922136640037|923442513971|info@glts|naqi\.ahmed@glts/.test(h)), `home page contacts: ${glts}`);
   await page.evaluate(() => document.querySelector('header nav a[href="/solar-services"]').click());
   await page.waitForFunction(() => document.querySelector("h1")?.textContent === "GreenLeaf Solar Services");
   check(/Solar Solutions[^]*greenleaf-solar/.test(await brand()), "solar page does not show the solar logo");
@@ -334,11 +334,14 @@ else {
   check((await page.$eval("#projects iframe", (e) => e.src)).startsWith("https://www.facebook.com/plugins/video.php?href=https%3A%2F%2Fwww.facebook.com%2Freel%2F"), "project video does not open");
   page.off("request", block);
   await page.setRequestInterception(false);
-  const numbers = () => page.$$eval('a[href^="tel:"], a[href^="https://wa.me/"]', (a) => [...new Set(a.map((e) => e.getAttribute("href").replace(/\?.*/, "")))].sort().join(" "));
-  check((await numbers()) === "https://wa.me/923292261934 tel:+923292261934", `solar page numbers: ${await numbers()}`);
+  const numbers = () => page.$$eval('a[href^="tel:"], a[href^="https://wa.me/"], a[href^="mailto:"]', (a) => [...new Set(a.map((e) => e.getAttribute("href").replace(/\?.*/, "")))].sort().join(" "));
+  check((await numbers()) === "https://wa.me/923292261934 mailto:noman.bari@glts.com.pk tel:+923292261934", `solar page contacts: ${await numbers()}`);
   const calc = () => page.$eval("#calculator", (e) => e.innerText.replace(/\s+/g, " "));
   check(/Solar panels [\d.]+ kW/.test(await calc()) && (await calc()).includes("Batteries"), "solar calculator shows no estimate");
   check(!(await calc()).includes("With your prices"), "solar calculator shows savings before any price is typed");
+  // With another site's frame open, Chrome loses a click sent before it has redrawn after a scroll. A person cannot click that fast.
+  await page.$eval("#calculator", (e) => e.scrollIntoView());
+  await new Promise((r) => setTimeout(r, 200));
   await page.click('input[name="calc-system"][value="ongrid"]');
   check(!(await calc()).includes("Batteries"), "on-grid estimate lists batteries");
   await page.click("#calculator details summary");

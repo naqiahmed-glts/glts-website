@@ -4,8 +4,8 @@ import { usePathname } from "next/navigation";
 import { contactFor } from "@/content/business";
 import { Icon } from "./icons";
 
-/** The solar page has its own number, and the footer is shared by every page. */
-export function FooterPhones() {
+/** The solar page has its own numbers and email, and the footer is shared by every page. */
+export function FooterContact() {
   const contact = contactFor(usePathname());
   return (
     <>
@@ -16,6 +16,11 @@ export function FooterPhones() {
         <Icon name="whatsapp" /> {contact.whatsappDisplay}
         <span className="sr-only"> on WhatsApp (opens in a new tab)</span>
       </a>
+      {contact.emails.map((email) => (
+        <a key={email} href={`mailto:${email}`} className="flex items-center gap-2.5 py-1.5 break-all hover:text-white">
+          <Icon name="mail" /> {email}
+        </a>
+      ))}
     </>
   );
 }

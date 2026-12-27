@@ -64,7 +64,7 @@ export function Header({ services }: Props) {
     <header ref={header} className="sticky top-0 z-40 border-b border-navy-line bg-navy-deep">
       <div className="wrap flex h-18 items-center gap-2 sm:gap-4">
         <Link href="/" onClick={close} className="mr-auto flex items-center gap-2.5">
-          <Image key={String(onSolar)} src={onSolar ? solarLogo : logo} alt="" className={`size-12 sm:size-14 ${onSolar ? "cut-sm" : ""}`} sizes="56px" loading="eager" />
+          <Image key={String(onSolar)} src={onSolar ? solarLogo : logo} alt="" className="size-12 sm:size-14" sizes="56px" loading="eager" />
           <span className="text-sm font-display leading-tight font-semibold whitespace-nowrap sm:text-[0.9375rem]">
             {onSolar ? "GreenLeaf" : "Green Leaf"}
             <span className="block text-pale">{onSolar ? "Solar Solutions" : "Technical Services"}</span>

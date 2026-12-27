@@ -1,3 +1,4 @@
+import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import { business, type Contact } from "@/content/business";
 import { breadcrumbSchema, type Crumb } from "@/lib/seo";
@@ -10,14 +11,21 @@ export function JsonLd({ graph }: { graph: object[] }) {
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: json }} />;
 }
 
-/** Page opening with breadcrumb; the last crumb is the current page. `model` shows the chiller, optionally lighting one part; `aside` puts something else beside the title. */
-export function PageHeader({ crumbs, title, lead, model, aside, children }: { crumbs: Crumb[]; title: string; lead?: string; model?: { focus?: ChillerPart }; aside?: React.ReactNode; children?: React.ReactNode }) {
+/** Page opening with breadcrumb; the last crumb is the current page. `model` shows the chiller, optionally lighting one part; `image` fills the first screen behind the title. */
+export function PageHeader({ crumbs, title, lead, model, image, children }: { crumbs: Crumb[]; title: string; lead?: string; model?: { focus?: ChillerPart }; image?: { src: StaticImageData; alt: string }; children?: React.ReactNode }) {
   const trail = [{ name: "Home", path: "/" }, ...crumbs];
   return (
     <div className="relative overflow-hidden border-b border-navy-line bg-navy">
       <JsonLd graph={[breadcrumbSchema(trail)]} />
-      {!model && !aside && <div aria-hidden="true" className="tube-sheet absolute inset-y-0 right-0 hidden w-1/2 lg:block" />}
-      <div className={`wrap relative pt-6 pb-14 md:pb-20 ${model ? "lg:min-h-[36rem]" : ""}`}>
+      {image && (
+        <>
+          {/* The picture keeps its shape and covers the area, so on tall phones it is wider than the screen. */}
+          <Image src={image.src} alt={image.alt} fill preload sizes="max(100vw, 178vh)" className="object-cover" />
+          <div aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-navy-deep from-45% via-navy-deep/80 via-70% to-navy-deep/30 md:from-30% md:via-50% lg:bg-linear-to-r lg:from-navy-deep/95 lg:from-15% lg:via-navy-deep/80 lg:via-50% lg:to-navy-deep/35" />
+        </>
+      )}
+      {!model && !image && <div aria-hidden="true" className="tube-sheet absolute inset-y-0 right-0 hidden w-1/2 lg:block" />}
+      <div className={`wrap relative pb-14 md:pb-20 ${model ? "lg:min-h-[36rem]" : ""} ${image ? "flex min-h-[calc(100svh-4.5rem)] flex-col justify-end pt-48 lg:justify-center lg:pt-14" : "pt-6"}`}>
         <nav aria-label="Breadcrumb">
           <ol className="flex flex-wrap items-center gap-x-2 text-[0.9375rem] text-pale">
             {trail.map((c, i) => (
@@ -32,14 +40,9 @@ export function PageHeader({ crumbs, title, lead, model, aside, children }: { cr
             ))}
           </ol>
         </nav>
-        <div className={aside ? "lg:grid lg:grid-cols-[1.1fr_1fr] lg:items-start lg:gap-16" : ""}>
-          <div>
-            <h1 className={`mt-8 md:mt-14 ${model ? "max-w-3xl lg:max-w-[52%]" : "max-w-3xl"}`}>{title}</h1>
-            {lead && <p className="mt-6 max-w-xl text-lg text-pale">{lead}</p>}
-            {children}
-          </div>
-          {aside && <div className="mt-12 lg:mt-8">{aside}</div>}
-        </div>
+        <h1 className={`${image ? "mt-4" : "mt-8 md:mt-14"} ${model ? "max-w-3xl lg:max-w-[52%]" : "max-w-3xl"}`}>{title}</h1>
+        {lead && <p className="mt-6 max-w-xl text-lg text-pale">{lead}</p>}
+        {children}
         {model && <ChillerModel focus={model.focus} className="mt-8 h-64 w-full sm:h-80 lg:absolute lg:inset-y-0 lg:right-4 lg:mt-0 lg:h-full lg:w-[46%]" />}
       </div>
     </div>

@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { FacebookVideo } from "@/components/facebook-video";
 import { Icon } from "@/components/icons";
@@ -19,14 +18,20 @@ export default function SolarPage() {
   return (
     <>
       <JsonLd graph={[{ "@type": "Service", "@id": absolute(`${solar.path}#service`), name: solar.name, serviceType: "Solar power system design, installation and maintenance", description: solar.metaDescription, url: absolute(solar.path), provider: { "@type": "HVACBusiness", "@id": BUSINESS_ID, name: business.name } }]} />
-      {/* The whole picture on phones and tablets; a shorter band on wide screens, so the title stays in view. */}
-      <Image src={banner} alt="Solar panels on a hillside at sunset, with close-ups of mounting clamps, batteries, breakers and cable connectors" preload sizes="100vw" className="h-auto w-full object-cover lg:h-[clamp(20rem,45vh,30rem)]" />
-      <PageHeader crumbs={[{ name: "Solar Services", path: solar.path }]} title={solar.name} lead={solar.lead} aside={<SolarDiagram />}>
+      <PageHeader crumbs={[{ name: "Solar Services", path: solar.path }]} title={solar.name} lead={solar.lead} image={{ src: banner, alt: "Solar panels on a hillside at sunset, with close-ups of mounting clamps, batteries, breakers and cable connectors" }}>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <Link href={quote} className="btn btn-primary">Request a site survey</Link>
           <a href="#calculator" className="btn btn-outline">Open the calculator</a>
         </div>
       </PageHeader>
+
+      <section className="section bg-navy">
+        <div className="wrap">
+          <h2>How each system works</h2>
+          <p className="mt-5 mb-10 max-w-2xl text-lg text-pale">Choose a system and a time of day to see where the power comes from and where it goes.</p>
+          <SolarDiagram />
+        </div>
+      </section>
 
       <section className="section">
         <div className="wrap">
