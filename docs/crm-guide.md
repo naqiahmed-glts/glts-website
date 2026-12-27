@@ -41,6 +41,16 @@ Payments, salaries and loans appear in the cash flow by themselves. Do not enter
 - An invoice cannot take more than there is.
 - Buying stock does not move money. Record the payment in Cash flow.
 
+## Assistant
+
+Type a question on the Assistant page, such as "Who owes us the most?" or "What did we spend on petrol in November?"
+
+- It only reads. It cannot add, change, send or delete anything.
+- The CRM works out the figures and the AI words the answer. It can still misread a question, so use the links under each answer to check before you act.
+- It does not see salaries, staff loans, client contact details, tax numbers, notes or website requests. Cash entries that mention a salary, wages, payroll or a loan are left out too, so its spending totals can be lower than the Expenses page.
+- The question and the records needed for the answer, such as client names and amounts, are sent to Groq, a company in the USA. Turn on Zero Data Retention in Groq under Data Controls.
+- Groq's free plan limits use per minute and per day. If the limit is reached, the page says when to try again.
+
 ## Good to know
 
 - Values and taxes are rounded to whole rupees on each line, so printed totals always add up.

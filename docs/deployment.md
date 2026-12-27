@@ -15,6 +15,7 @@ Found on 24 December 2026: the live site is static hosting on Hostinger, and the
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `ENQUIRY_FROM` | Real values; mark the password as sensitive | Same, or a test mailbox |
 | `ENQUIRY_TO` | Empty, to use both GLTS addresses | A test mailbox |
 | `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY` | Real values; mark the key as sensitive | A separate test project, or leave empty |
+| `GROQ_API_KEY` | Key for the CRM assistant; mark it as sensitive | Leave empty |
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | Real values, password of 12 characters or more; mark it as sensitive | Different values, or leave empty |
 | `CATALOG_PREVIEW` | Do not set | `true` to review draft parts |
 

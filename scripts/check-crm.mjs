@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import puppeteer from "puppeteer-core";
 
-const [PG, REST, PROXY, PORT] = [54391, 54392, 54393, 4391];
+const [PG, REST, PROXY, AI, PORT] = [54391, 54392, 54393, 54394, 4391];
 const BASE = `http://localhost:${PORT}`;
 const chrome = [process.env.CHROME_PATH, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/chromium"].find((p) => p && existsSync(p));
 const shots = process.env.SCREENSHOTS;
@@ -57,11 +57,24 @@ const proxy = createServer(async (req, res) => {
   delete headers.authorization;
   req.pipe(request({ host: "127.0.0.1", port: REST, path: req.url.replace("/rest/v1", ""), method: req.method, headers }, (r) => { res.writeHead(r.statusCode, r.headers); r.pipe(res); }));
 }).listen(PROXY, "127.0.0.1");
+// Stands in for the AI service: asks for every lookup at once, then answers. Keeps what it was sent.
+const aiSent = [];
+let aiStatus = 200;
+const ai = createServer(async (req, res) => {
+  let body = "";
+  for await (const chunk of req) body += chunk;
+  aiSent.push(body);
+  const looked = JSON.parse(body).messages.at(-1).role === "tool";
+  const lookup = (name, args) => ({ id: name, type: "function", function: { name, arguments: JSON.stringify(args) } });
+  const message = looked ? { content: "**Test Foods** owes money.\n\n| Client | Balance |\n|---|---|\n| Test Foods | Rs 1,234 |\n\n- <img src=x onerror=alert(1)>" } : { content: null, tool_calls: [lookup("invoices", { status: "all" }), lookup("money_in_and_out", {}), lookup("clients", {}), lookup("stock", {})] };
+  res.writeHead(aiStatus, { "content-type": "application/json", ...(aiStatus === 429 && { "retry-after": "600" }) });
+  res.end(JSON.stringify(aiStatus === 200 ? { choices: [{ finish_reason: "stop", message }] } : { error: { code: "rate_limit_exceeded" } }));
+}).listen(AI, "127.0.0.1");
 // A copy of the build, because the site stores refreshed pages in it. Without .env.local, so your real project is out of reach.
 mkdirSync(`${dir}/site`);
 cpSync(".next", `${dir}/site/.next`, { recursive: true, filter: (p) => !/^\.next\/(cache|dev)$/.test(p) });
 for (const f of ["node_modules", "public", "package.json", "next.config.ts"]) symlinkSync(resolve(f), `${dir}/site/${f}`);
-const site = run(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(PORT)], { SUPABASE_URL: `http://127.0.0.1:${PROXY}`, SUPABASE_SECRET_KEY: "test-secret", ADMIN_USERNAME: "tester", ADMIN_PASSWORD: "correct horse battery", SMTP_HOST: "" });
+const site = run(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(PORT)], { SUPABASE_URL: `http://127.0.0.1:${PROXY}`, SUPABASE_SECRET_KEY: "test-secret", ADMIN_USERNAME: "tester", ADMIN_PASSWORD: "correct horse battery", SMTP_HOST: "", GROQ_API_KEY: "test-key", ASSISTANT_API_URL: `http://127.0.0.1:${AI}/` });
 await until("The site", async () => (await fetch(`${BASE}/robots.txt`)).ok);
 
 for (const role of ["anon", "authenticated"]) for (const t of ["clients", "accounts", "employees", "documents", "payroll", "transactions", "invoices", "payroll_status", "employee_status"]) check(sql("-c", `select has_table_privilege('${role}', 'public.${t}', 'select,insert,update,delete')`) === "f", `${role} can use ${t}`);
@@ -320,11 +333,45 @@ check((await publicText(productPath)).status === 404 && !(await publicText("/pro
 await says("Item saved.", "Save item", { on_website: "yes" });
 await open(`/admin/stock/${hidden}`);
 
+// Assistant
+sql("-c", "update public.clients set phone = 'PRIVATE-PHONE', notes = 'PRIVATE-NOTE'");
+await open("/admin/assistant");
+await page.evaluate(() => [...document.querySelectorAll("main button")].find((b) => b.textContent === "Who owes us the most money?").click());
+await page.waitForFunction(() => /Check it here/.test(document.querySelector("main").innerText));
+await has("Test Foods owes money.", "assistant");
+await has("Salaries and staff loans are not included", "assistant");
+await has("<img src=x", "assistant shows HTML as text");
+check((await page.$$eval("main ol table td.num, main ol a", (e) => e.map((x) => x.textContent))).join() === "Rs 1,234,Invoices,Cash flow,Clients,Stock", "assistant table or links");
+const shared = aiSent.join("\n");
+const lookups = JSON.parse(aiSent.at(-1)).messages.filter((m) => m.role === "tool").map((m) => m.content).join("\n");
+check(lookups.includes("Test Foods") && lookups.includes("Petrol"), "assistant did not read the records");
+const staffNames = sql("-c", "select name from public.employees").split("\n");
+for (const secret of ["PRIVATE", "1234567-8", "test-secret", ...staffNames]) check(!shared.includes(secret), "private details were sent to the AI service");
+await page.type("#question", "And <b>overdue</b>?");
+aiStatus = 429;
+await page.keyboard.press("Enter");
+await page.waitForFunction(() => /free limit is reached. Try again in about 10 minutes/.test(document.querySelector("main").innerText));
+check((await value("question").catch(() => page.$eval("#question", (e) => e.value))) === "And <b>overdue</b>?", "a failed question is lost");
+aiStatus = 200;
+await page.keyboard.press("Enter");
+await page.waitForFunction(() => document.querySelectorAll("main ol > li").length === 4);
+await page.addScriptTag({ path: createRequire(import.meta.url).resolve("axe-core/axe.min.js") });
+for (const width of [320, 1440]) {
+  await page.setViewport({ width, height: 900 });
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `assistant answer overflows @${width}`);
+  const found = await page.evaluate(async () => (await window.axe.run()).violations.map((v) => `${v.id} (${v.nodes[0].target})`));
+  check(found.length === 0, `assistant answer @${width}: ${found.join("; ")}`);
+  if (shots) await page.screenshot({ path: `${shots}/${width}_assistant_answer.png`, fullPage: true });
+}
+const strangers = aiSent.length;
+const signedOut = await fetch(`${BASE}/admin/assistant`, { redirect: "manual" });
+check(signedOut.status === 307 && aiSent.length === strangers, `assistant without login: ${signedOut.status}`);
+
 // ---------- every page: layout and accessibility ----------
 const axe = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 const entry = sql("-c", "select id from public.transactions where kind = 'general' and description = 'Petrol'");
 const person = sql("-c", "select id from public.employees");
-const paths = ["", "/clients", "/clients/new", `/clients/${client}`, "/quotations", "/quotations/new", `/quotations/${quotation}`, `/quotations/${quotation}/edit`, "/invoices?show=all", "/invoices/new", `/invoices/${invoice}`, `/invoices/${invoice}/edit`, `/print/${invoice}`, `/print/${invoice}?letterhead=1`, "/cash-flow?month=2026-12", `/cash-flow/${entry}`, "/expenses?month=2026-12", "/salaries?month=2026-12", "/staff", `/staff/${person}`, "/accounts", "/requests", "/stock", "/stock/new", `/stock/${sensor}`, "PUBLIC/products", `PUBLIC${productPath}`];
+const paths = ["", "/assistant", "/clients", "/clients/new", `/clients/${client}`, "/quotations", "/quotations/new", `/quotations/${quotation}`, `/quotations/${quotation}/edit`, "/invoices?show=all", "/invoices/new", `/invoices/${invoice}`, `/invoices/${invoice}/edit`, `/print/${invoice}`, `/print/${invoice}?letterhead=1`, "/cash-flow?month=2026-12", `/cash-flow/${entry}`, "/expenses?month=2026-12", "/salaries?month=2026-12", "/staff", `/staff/${person}`, "/accounts", "/requests", "/stock", "/stock/new", `/stock/${sensor}`, "PUBLIC/products", `PUBLIC${productPath}`];
 for (const width of [320, 1440]) {
   await page.setViewport({ width, height: 900 });
   for (const path of paths) {
@@ -345,6 +392,7 @@ check((Buffer.from(pdf).toString("latin1").match(/\/Type\s*\/Page\b/g) ?? []).le
 
 await browser.close();
 proxy.close();
+ai.close();
 if (/CRM (read|save) failed/.test(site.log())) problems.push(`server log: ${site.log().match(/CRM (read|save) failed.*/)[0]}`);
 console.log(problems.length ? `${problems.length} problem(s) in ${checks} checks:\n- ${problems.join("\n- ")}` : `All ${checks} CRM checks passed.`);
 process.exit(problems.length ? 1 : 0);

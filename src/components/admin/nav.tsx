@@ -7,6 +7,7 @@ import { Icon, type IconName } from "../icons";
 
 const links: [string, string, IconName][] = [
   ["/admin", "Overview", "overview"],
+  ["/admin/assistant", "Assistant", "assistant"],
   ["/admin/clients", "Clients", "clients"],
   ["/admin/quotations", "Quotations", "quotation"],
   ["/admin/invoices", "Invoices", "invoice"],
