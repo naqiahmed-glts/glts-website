@@ -10,15 +10,15 @@ import { contactFor } from "@/content/business";
 import { Icon } from "./icons";
 
 const nav = [
-  { href: "/", label: "Home" },
-  { href: "/about", label: "About" },
-  { href: "/services", label: "Services" },
-  { href: "/solar-services", label: "Solar Services" },
-  { href: "/products", label: "Parts Catalog" },
-  { href: "/clients", label: "Clients & Projects" },
-  { href: "/resources", label: "Resources" },
-  { href: "/contact", label: "Contact" },
-];
+  { href: "/", icon: "home", label: "Home" },
+  { href: "/about", icon: "about", label: "About" },
+  { href: "/services", icon: "services", label: "Services" },
+  { href: "/solar-services", icon: "solar", label: "Solar Services" },
+  { href: "/products", icon: "stock", label: "Parts Catalog" },
+  { href: "/clients", icon: "projects", label: "Clients & Projects" },
+  { href: "/resources", icon: "resources", label: "Resources" },
+  { href: "/contact", icon: "mail", label: "Contact" },
+] as const;
 
 type Props = { services: { href: string; label: string }[] };
 
@@ -81,8 +81,9 @@ export function Header({ services }: Props) {
                   href={item.href}
                   onClick={close}
                   aria-current={pathname === item.href ? "page" : undefined}
-                  className={`flex h-18 items-center border-y-2 border-transparent px-2.5 text-[0.9375rem] font-medium whitespace-nowrap hover:text-mint ${isActive(item.href) ? "border-b-mint text-mint" : ""} ${item.href === "/services" ? "pr-0.5" : ""}`}
+                  className={`group flex h-18 flex-col items-center justify-center gap-1 border-y-2 border-transparent px-2.5 text-[0.9375rem] leading-tight font-medium whitespace-nowrap hover:text-mint ${isActive(item.href) ? "border-b-mint text-mint" : ""} ${item.href === "/services" ? "pr-0.5" : ""}`}
                 >
+                  <Icon name={item.icon} className={`size-5 transition-colors group-hover:text-mint ${isActive(item.href) ? "" : "text-pale"}`} />
                   {item.label}
                 </Link>
                 {item.href === "/services" && (
@@ -137,14 +138,15 @@ export function Header({ services }: Props) {
         <ul className="wrap py-4">
           {nav.map((item) => (
             <li key={item.href} className="border-b border-navy-soft last:border-0">
-              <Link href={item.href} onClick={close} aria-current={pathname === item.href ? "page" : undefined} className={`flex min-h-12 items-center text-lg font-medium ${isActive(item.href) ? "text-mint" : ""}`}>
+              <Link href={item.href} onClick={close} aria-current={pathname === item.href ? "page" : undefined} className={`flex min-h-12 items-center gap-3.5 text-lg font-medium ${isActive(item.href) ? "text-mint" : ""}`}>
+                <Icon name={item.icon} className="size-5 text-mint" />
                 {item.label}
               </Link>
               {item.href === "/services" && (
                 <ul className="pb-3">
                   {services.map((s) => (
                     <li key={s.href}>
-                      <Link href={s.href} onClick={close} aria-current={pathname === s.href ? "page" : undefined} className="flex min-h-11 items-center pl-4 text-pale">
+                      <Link href={s.href} onClick={close} aria-current={pathname === s.href ? "page" : undefined} className="flex min-h-11 items-center pl-8.5 text-pale">
                         {s.label}
                       </Link>
                     </li>

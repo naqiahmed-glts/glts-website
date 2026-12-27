@@ -70,8 +70,6 @@ check(sql("-c", "select has_function_privilege('anon', 'public.account_balances(
 // ---------- browser ----------
 const browser = await puppeteer.launch({ executablePath: chrome, headless: true, protocolTimeout: 20_000 });
 const page = await browser.newPage();
-// Not "networkidle": on repeat visits Chrome may never report Next.js's finished prefetches as finished.
-const visit = async (url) => { await page.goto(url, { waitUntil: "load" }); await new Promise((r) => setTimeout(r, 500)); };
 page.setDefaultTimeout(10_000);
 await page.setViewport({ width: 1440, height: 900 });
 page.on("pageerror", (e) => problems.push(`${page.url()} script error: ${e.message}`));
@@ -82,7 +80,8 @@ process.on("uncaughtException", async (e) => {
   await browser.close();
   process.exit(1);
 });
-const open = (path) => page.goto(BASE + path, { waitUntil: "networkidle0" });
+// Not "networkidle": on repeat visits Chrome may never report Next.js's finished prefetches as finished.
+const open = async (path) => { const r = await page.goto(BASE + path, { waitUntil: "load" }); await new Promise((done) => setTimeout(done, 500)); return r; };
 const text = () => page.$eval("main", (e) => e.innerText.replace(/\s+/g, " "));
 const has = async (s, where) => check((await text()).includes(s), `${where}: "${s}" is missing`);
 /** Finds the form by its button, fills it by field name, submits it and waits for the answer. */

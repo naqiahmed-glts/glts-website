@@ -222,8 +222,6 @@ else {
   if (process.env.CATALOG_PREVIEW === "true") targets.push("/products/york-025-52739-000-liquid-temperature-sensor", "/products?q=02552739000");
   const newPage = async (browser, width, label) => {
     const page = await browser.newPage();
-    // Not "networkidle": on repeat visits Chrome may never report Next.js's finished prefetches as finished.
-    const visit = async (url) => { await page.goto(url, { waitUntil: "load" }); await new Promise((r) => setTimeout(r, 500)); };
     await page.setViewport({ width, height: width < 700 ? 800 : 900 });
     page.on("pageerror", (e) => problems.push(`${label()} script error: ${e.message}`));
     page.on("console", (m) => { if (m.type() === "error" && !/404|422/.test(m.text())) problems.push(`${label()} console: ${m.text()}`); });
@@ -238,7 +236,7 @@ else {
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       check(wide <= 0, `${path} @${width}: ${wide}px horizontal overflow`);
       if (path === pages[0]) {
-        const wrapped = await page.$$eval("header a", (a) => a.filter((x) => x.innerText && !x.querySelector("img") && x.offsetParent && (() => { const r = document.createRange(); r.selectNodeContents(x); return r.getBoundingClientRect().height > 30; })()).map((x) => x.innerText));
+        const wrapped = await page.$$eval("header a", (a) => a.filter((x) => x.innerText && !x.querySelector("img") && x.offsetParent && (() => { const r = document.createRange(); r.selectNodeContents([...x.childNodes].find((n) => n.nodeType === 3) ?? x); return r.getBoundingClientRect().height > 30; })()).map((x) => x.innerText));
         check(wrapped.length === 0, `header @${width}: wraps at ${wrapped}`);
       }
       if (width === 320 || width === 1440) {
@@ -256,6 +254,8 @@ else {
 
   const browser = await launch();
   const page = await newPage(browser, 1440, () => "interaction");
+  // Not "networkidle": on repeat visits Chrome may never report Next.js's finished prefetches as finished.
+  const visit = async (url) => { await page.goto(url, { waitUntil: "load" }); await new Promise((r) => setTimeout(r, 500)); };
   await visit(`${BASE}/`);
   await page.click('[aria-controls="services-menu"]');
   check(await page.$eval("#services-menu", (e) => !e.hidden && e.querySelectorAll("a").length === 6), "services menu did not open");
