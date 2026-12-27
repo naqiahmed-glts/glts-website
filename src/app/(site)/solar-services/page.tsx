@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { SolarCalculator } from "@/components/solar-calculator";
@@ -7,6 +8,7 @@ import { business } from "@/content/business";
 import { solar } from "@/content/solar";
 import { absolute, BUSINESS_ID, pageMeta } from "@/lib/seo";
 import { ASSUME } from "@/lib/solar-calc";
+import banner from "../../../../public/images/solar/solar-banner.jpg";
 
 export const metadata = pageMeta({ title: solar.metaTitle, description: solar.metaDescription, path: solar.path });
 
@@ -16,6 +18,8 @@ export default function SolarPage() {
   return (
     <>
       <JsonLd graph={[{ "@type": "Service", "@id": absolute(`${solar.path}#service`), name: solar.name, serviceType: "Solar power system design, installation and maintenance", description: solar.metaDescription, url: absolute(solar.path), provider: { "@type": "HVACBusiness", "@id": BUSINESS_ID, name: business.name } }]} />
+      {/* The whole picture on phones and tablets; a shorter band on wide screens, so the title stays in view. */}
+      <Image src={banner} alt="Solar panels on a hillside at sunset, with close-ups of mounting clamps, batteries, breakers and cable connectors" preload sizes="100vw" className="h-auto w-full object-cover lg:h-[clamp(20rem,45vh,30rem)]" />
       <PageHeader crumbs={[{ name: "Solar Services", path: solar.path }]} title={solar.name} lead={solar.lead} aside={<SolarDiagram />}>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <Link href={quote} className="btn btn-primary">Request a site survey</Link>

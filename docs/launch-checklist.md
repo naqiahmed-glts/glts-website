@@ -12,7 +12,7 @@
 - [ ] **MEP scope:** commissioning, electrical and plumbing responsibilities.
 - [ ] **Parts:** verified part data and photos. The York 025-52739-000 record is an unpublished draft.
 - [ ] **Solar scope:** confirm that GLTS offers everything listed on `/solar-services` (homes, businesses, tube wells, street lights, batteries, net billing paperwork, maintenance), and any licence or registration it needs or can name.
-- [ ] **Solar photos:** real photos of GLTS solar work. None are shown until then.
+- [ ] **Solar photos:** the banner on `/solar-services` (`public/images/solar/solar-banner.jpg`) is a stock collage with a faint © mark at its right edge and other companies' brands (D&X, VMAX). Confirm GLTS has the right to use it, or replace it with photos of its own work.
 - [ ] **Projects:** approved case studies, if any.
 
 ## Needs review by GLTS
